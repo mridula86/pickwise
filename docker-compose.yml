@@ -1,0 +1,31 @@
+services:
+  backend:
+    build: ./backend
+    platform: linux/amd64
+    image: mridu24/pickwise-backend:latest
+    ports:
+      - "8000:8000"
+    environment:
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - SECRET_KEY=${SECRET_KEY}
+      - STORAGE_DIR=/app/storage
+      - CHROMA_DIR=/app/chroma_db
+      - ALLOWED_ORIGINS=http://localhost,http://localhost:80,http://localhost:3000
+    volumes:
+      - pickwise_storage:/app/storage
+      - pickwise_chroma:/app/chroma_db
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    platform: linux/amd64
+    image: mridu24/pickwise-frontend:latest
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  pickwise_storage:
+  pickwise_chroma:
