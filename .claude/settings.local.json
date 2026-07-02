@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(& \"c:\\\\Users\\\\subha\\\\OneDrive\\\\Desktop\\\\pickwise\\\\backend\\\\venv\\\\Scripts\\\\python.exe\" -m pip install --prefer-binary -r \"c:\\\\Users\\\\subha\\\\OneDrive\\\\Desktop\\\\pickwise\\\\backend\\\\requirements.txt\" 2>&1)"
+    ]
+  }
+}

@@ -63,7 +63,7 @@ class _CandidateAnalysisScreenState extends State<CandidateAnalysisScreen>
       if (results['ats'] != null) setState(() => _ats = ATSResult.fromJson(results['ats']));
       if (results['deep'] != null) setState(() => _deep = CandidateAnalysis.fromJson(results['deep']));
       setState(() => _loadingDeep = false);
-      if (_deep != null) _tabs.animateTo(1);
+      if (mounted && _deep != null) _tabs.animateTo(1);
     } on ApiException catch (e) {
       setState(() { _error = e.message; _loadingDeep = false; });
     }
@@ -134,12 +134,14 @@ class _ATSTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (loading) return const Center(child: Column(
+    if (loading) {
+      return const Center(child: Column(
       mainAxisSize: MainAxisSize.min, children: [
         CircularProgressIndicator(color: AppTheme.primary),
         SizedBox(height: 16),
         Text('Running ATS analysis...', style: TextStyle(color: AppTheme.muted)),
       ]));
+    }
 
     if (result == null) {
       return EmptyState(
@@ -191,7 +193,7 @@ class _ATSTab extends StatelessWidget {
         ]),
 
         const SizedBox(height: 24),
-        SectionHeader(title: 'AI Reasoning'),
+        const SectionHeader(title: 'AI Reasoning'),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(16),
@@ -220,7 +222,8 @@ class _DeepAnalysisTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (loading) return const Center(child: Column(
+    if (loading) {
+      return const Center(child: Column(
       mainAxisSize: MainAxisSize.min, children: [
         CircularProgressIndicator(color: AppTheme.primary),
         SizedBox(height: 16),
@@ -228,6 +231,7 @@ class _DeepAnalysisTab extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(color: AppTheme.muted)),
       ]));
+    }
 
     if (analysis == null) {
       final canRun = atsResult?.passed ?? false;
@@ -255,7 +259,7 @@ class _DeepAnalysisTab extends StatelessWidget {
         const SizedBox(height: 24),
 
         // Score Breakdown
-        SectionHeader(title: 'Score Breakdown'),
+        const SectionHeader(title: 'Score Breakdown'),
         const SizedBox(height: 16),
         ScoreBar(label: 'Skill Match', score: analysis!.skillMatchScore),
         const SizedBox(height: 10),
@@ -266,7 +270,7 @@ class _DeepAnalysisTab extends StatelessWidget {
         ScoreBar(label: 'Culture Fit', score: analysis!.cultureFitScore),
 
         const SizedBox(height: 24),
-        SectionHeader(title: 'Executive Summary'),
+        const SectionHeader(title: 'Executive Summary'),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(16),
@@ -283,7 +287,7 @@ class _DeepAnalysisTab extends StatelessWidget {
         ),
 
         const SizedBox(height: 24),
-        SectionHeader(title: 'Unique Value Proposition'),
+        const SectionHeader(title: 'Unique Value Proposition'),
         const SizedBox(height: 10),
         Text(analysis!.uniqueValue,
           style: const TextStyle(color: AppTheme.secondary, fontSize: 13, height: 1.6)),
@@ -291,7 +295,7 @@ class _DeepAnalysisTab extends StatelessWidget {
         const SizedBox(height: 24),
         Row(children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SectionHeader(title: 'Strengths'),
+            const SectionHeader(title: 'Strengths'),
             const SizedBox(height: 10),
             ...analysis!.strengths.map((s) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -304,7 +308,7 @@ class _DeepAnalysisTab extends StatelessWidget {
           ])),
           const SizedBox(width: 16),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SectionHeader(title: 'Gaps'),
+            const SectionHeader(title: 'Gaps'),
             const SizedBox(height: 10),
             ...analysis!.gaps.map((g) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -318,7 +322,7 @@ class _DeepAnalysisTab extends StatelessWidget {
         ]),
 
         const SizedBox(height: 24),
-        SectionHeader(title: 'Career Patterns'),
+        const SectionHeader(title: 'Career Patterns'),
         const SizedBox(height: 12),
         ...analysis!.careerPatterns.asMap().entries.map((e) {
           final p = e.value;
@@ -384,7 +388,7 @@ class _FutureFitTab extends StatelessWidget {
         ]).animate().fadeIn(),
 
         const SizedBox(height: 24),
-        SectionHeader(title: 'Growth Potential'),
+        const SectionHeader(title: 'Growth Potential'),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(16),
@@ -398,7 +402,7 @@ class _FutureFitTab extends StatelessWidget {
         ),
 
         const SizedBox(height: 24),
-        SectionHeader(title: 'Adaptability Signals'),
+        const SectionHeader(title: 'Adaptability Signals'),
         const SizedBox(height: 12),
         ...fr.adaptabilitySignals.asMap().entries.map((e) => AnimatedCard(
           delay: e.key,
@@ -410,7 +414,7 @@ class _FutureFitTab extends StatelessWidget {
         )),
 
         const SizedBox(height: 24),
-        SectionHeader(title: 'Risk Factors to Watch'),
+        const SectionHeader(title: 'Risk Factors to Watch'),
         const SizedBox(height: 12),
         ...fr.riskFactors.asMap().entries.map((e) => AnimatedCard(
           delay: e.key,
@@ -422,7 +426,7 @@ class _FutureFitTab extends StatelessWidget {
         )),
 
         const SizedBox(height: 24),
-        SectionHeader(title: 'Recommendation'),
+        const SectionHeader(title: 'Recommendation'),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(20),

@@ -1,3 +1,208 @@
+// ─── Technical Screening Question ────────────────────────────────────────────
+
+class TechScreeningQuestion {
+  final String question;
+  final String difficulty; // easy | moderate | hard
+  final String skillArea;
+  final List<String> options;
+  final int correctOption; // 0-3
+
+  const TechScreeningQuestion({
+    required this.question,
+    required this.difficulty,
+    required this.skillArea,
+    required this.options,
+    required this.correctOption,
+  });
+
+  factory TechScreeningQuestion.fromJson(Map<String, dynamic> j) =>
+      TechScreeningQuestion(
+        question: j['question'] ?? '',
+        difficulty: j['difficulty'] ?? 'moderate',
+        skillArea: j['skill_area'] ?? '',
+        options: List<String>.from(j['options'] ?? []),
+        correctOption: (j['correct_option'] ?? 0) as int,
+      );
+}
+
+
+// ─── Public / Candidate Portal ────────────────────────────────────────────────
+
+class CompanyInfo {
+  final String companyName;
+  final int totalOpenRoles;
+
+  CompanyInfo({required this.companyName, required this.totalOpenRoles});
+
+  factory CompanyInfo.fromJson(Map<String, dynamic> j) => CompanyInfo(
+    companyName: j['company_name'] ?? 'Our Company',
+    totalOpenRoles: j['total_open_roles'] ?? 0,
+  );
+}
+
+class TechnicalAnswer {
+  final String skill;
+  final String experienceDescription;
+
+  TechnicalAnswer({required this.skill, required this.experienceDescription});
+
+  Map<String, dynamic> toJson() => {
+    'skill': skill,
+    'experience_description': experienceDescription,
+  };
+}
+
+class ApplicationSubmission {
+  final String jobId;
+  final String candidateName;
+  final String candidateEmail;
+  final String? candidatePhone;
+  final String salaryExpectation;
+  final String workTypePreference;
+  final String? workTypeReason;
+  final String wlbImportance;
+  final String preferredHours;
+  final String ptoExpectations;
+  final String currentLocation;
+  final bool willingToRelocate;
+  final List<String> preferredLocations;
+  final List<TechnicalAnswer> technicalAnswers;
+  final int? techScore;
+  final int? techTotal;
+  final String noticePeriod;
+  final String earliestStartDate;
+  final String joiningMotivation;
+  final String extractedText;
+
+  ApplicationSubmission({
+    required this.jobId, required this.candidateName, required this.candidateEmail,
+    this.candidatePhone, required this.salaryExpectation, required this.workTypePreference,
+    this.workTypeReason, required this.wlbImportance, required this.preferredHours,
+    required this.ptoExpectations, required this.currentLocation,
+    required this.willingToRelocate, required this.preferredLocations,
+    required this.technicalAnswers, this.techScore, this.techTotal,
+    required this.noticePeriod, required this.earliestStartDate,
+    required this.joiningMotivation, required this.extractedText,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'job_id': jobId,
+    'candidate_name': candidateName,
+    'candidate_email': candidateEmail,
+    'candidate_phone': candidatePhone,
+    'salary_expectation': salaryExpectation,
+    'work_type_preference': workTypePreference,
+    'work_type_reason': workTypeReason,
+    'wlb_importance': wlbImportance,
+    'preferred_hours': preferredHours,
+    'pto_expectations': ptoExpectations,
+    'current_location': currentLocation,
+    'willing_to_relocate': willingToRelocate,
+    'preferred_locations': preferredLocations,
+    'technical_answers': technicalAnswers.map((t) => t.toJson()).toList(),
+    'tech_score': techScore,
+    'tech_total': techTotal,
+    'notice_period': noticePeriod,
+    'earliest_start_date': earliestStartDate,
+    'joining_motivation': joiningMotivation,
+    'extracted_text': extractedText,
+  };
+}
+
+
+// ─── Notification ─────────────────────────────────────────────────────────────
+
+class NotificationItem {
+  final String id;
+  final String candidateId;
+  final String candidateName;
+  final String candidateEmail;
+  final String jobId;
+  final String jobTitle;
+  final int? techScore;
+  final int? techTotal;
+  final DateTime createdAt;
+
+  NotificationItem({
+    required this.id, required this.candidateId,
+    required this.candidateName, required this.candidateEmail,
+    required this.jobId, required this.jobTitle,
+    this.techScore, this.techTotal, required this.createdAt,
+  });
+
+  factory NotificationItem.fromJson(Map<String, dynamic> j) => NotificationItem(
+    id: j['id'] ?? '',
+    candidateId: j['candidate_id'] ?? '',
+    candidateName: j['candidate_name'] ?? '',
+    candidateEmail: j['candidate_email'] ?? '',
+    jobId: j['job_id'] ?? '',
+    jobTitle: j['job_title'] ?? '',
+    techScore: j['tech_score'],
+    techTotal: j['tech_total'],
+    createdAt: DateTime.tryParse(j['created_at'] ?? '') ?? DateTime.now(),
+  );
+}
+
+class ApplicationResult {
+  final String id;
+  final String candidateId;
+  final String candidateName;
+  final String jobTitle;
+  final String status;
+
+  ApplicationResult({
+    required this.id, required this.candidateId, required this.candidateName,
+    required this.jobTitle, required this.status,
+  });
+
+  factory ApplicationResult.fromJson(Map<String, dynamic> j) => ApplicationResult(
+    id: j['id'] ?? '',
+    candidateId: j['candidate_id'] ?? '',
+    candidateName: j['candidate_name'] ?? '',
+    jobTitle: j['job_title'] ?? '',
+    status: j['status'] ?? 'submitted',
+  );
+}
+
+// ─── Candidate Portal Auth ────────────────────────────────────────────────────
+
+class CandidateProfile {
+  final String candidateId;
+  final String applicationId;
+  final String name;
+  final String email;
+  final String jobTitle;
+  final String status;
+
+  CandidateProfile({
+    required this.candidateId,
+    required this.applicationId,
+    required this.name,
+    required this.email,
+    required this.jobTitle,
+    required this.status,
+  });
+
+  factory CandidateProfile.fromJson(Map<String, dynamic> j) => CandidateProfile(
+    candidateId: j['candidate_id'] ?? '',
+    applicationId: j['application_id'] ?? '',
+    name: j['name'] ?? '',
+    email: j['email'] ?? '',
+    jobTitle: j['job_title'] ?? '',
+    status: j['status'] ?? 'submitted',
+  );
+
+  Map<String, dynamic> toJson() => {
+    'candidate_id': candidateId,
+    'application_id': applicationId,
+    'name': name,
+    'email': email,
+    'job_title': jobTitle,
+    'status': status,
+  };
+}
+
+
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 
 class User {
@@ -50,6 +255,7 @@ class Job {
   final String? location;
   final int candidateCount;
   final DateTime createdAt;
+  final bool isVisible;
 
   Job({
     required this.id, required this.title, required this.department,
@@ -57,7 +263,7 @@ class Job {
     required this.requiredSkills, required this.experienceLevel,
     required this.minExperienceYears, required this.growthTrajectory,
     this.salaryRange, this.location, this.candidateCount = 0,
-    required this.createdAt,
+    required this.createdAt, this.isVisible = true,
   });
 
   factory Job.fromJson(Map<String, dynamic> j) => Job(
@@ -75,6 +281,7 @@ class Job {
     location: j['location'],
     candidateCount: j['candidate_count'] ?? 0,
     createdAt: DateTime.tryParse(j['created_at'] ?? '') ?? DateTime.now(),
+    isVisible: j['is_visible'] ?? true,
   );
 }
 

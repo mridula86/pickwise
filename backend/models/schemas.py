@@ -67,6 +67,7 @@ class JobOut(JobCreate):
     hr_id: str
     created_at: datetime
     candidate_count: int = 0
+    is_visible: bool = True
 
 
 # Candidate models
@@ -182,3 +183,111 @@ class EncryptedFileUpload(BaseModel):
     iv: str             # base64 encoded initialization vector
     auth_tag: str       # base64 encoded GCM auth tag
     key_hint: str       # encrypted key hint (never the actual key)
+
+
+# ─── Public / Candidate Portal ─────────────────────────────────────────────────
+
+class TechnicalAnswer(BaseModel):
+    skill: str
+    experience_description: str
+
+
+class ApplicationCreate(BaseModel):
+    job_id: str
+    candidate_name: str
+    candidate_email: EmailStr
+    candidate_phone: Optional[str] = None
+    # Work & Pay Expectations
+    salary_expectation: str
+    work_type_preference: str  # remote | hybrid | onsite
+    work_type_reason: Optional[str] = None
+    # Work-Life Balance
+    wlb_importance: str  # high | medium | low
+    preferred_hours: str  # standard | flexible | compressed | part-time
+    pto_expectations: str
+    # Location
+    current_location: str
+    willing_to_relocate: bool
+    preferred_locations: List[str]
+    # Technical experience per skill
+    technical_answers: List[TechnicalAnswer]
+    # Tech screening score (computed client-side)
+    tech_score: Optional[int] = None
+    tech_total: Optional[int] = None
+    # Joining timeline
+    notice_period: str  # immediately | 2_weeks | 1_month | 2_months | 3_months
+    earliest_start_date: str
+    joining_motivation: str
+    # Resume (text extracted client-side)
+    extracted_text: str
+
+
+class ApplicationOut(BaseModel):
+    id: str
+    candidate_id: str
+    candidate_name: str
+    candidate_email: str
+    job_id: str
+    job_title: str
+    status: str
+    created_at: datetime
+    tech_score: Optional[int] = None
+    tech_total: Optional[int] = None
+
+
+class NotificationItem(BaseModel):
+    id: str
+    candidate_id: str
+    candidate_name: str
+    candidate_email: str
+    job_id: str
+    job_title: str
+    tech_score: Optional[int] = None
+    tech_total: Optional[int] = None
+    created_at: datetime
+
+
+class PublicJobOut(BaseModel):
+    id: str
+    title: str
+    department: str
+    description: str
+    responsibilities: List[str]
+    required_skills: List[SkillRequirement]
+    experience_level: str
+    min_experience_years: int
+    growth_trajectory: str
+    salary_range: Optional[str] = None
+    location: Optional[str] = None
+    candidate_count: int = 0
+    created_at: datetime
+
+
+class CompanyInfo(BaseModel):
+    company_name: str
+    total_open_roles: int
+
+
+class TechScreeningQuestion(BaseModel):
+    question: str
+    difficulty: str  # easy | moderate | hard
+    skill_area: str
+    options: List[str] = []
+    correct_option: int = 0  # 0-3 index
+
+
+class TechScreeningOut(BaseModel):
+    questions: List[TechScreeningQuestion]
+
+
+class CandidateLoginRequest(BaseModel):
+    email: EmailStr
+
+
+class CandidateProfileOut(BaseModel):
+    candidate_id: str
+    application_id: str
+    name: str
+    email: str
+    job_title: str
+    status: str

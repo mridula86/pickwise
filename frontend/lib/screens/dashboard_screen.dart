@@ -9,6 +9,7 @@ import '../widgets/common_widgets.dart';
 import 'job_creation_screen.dart';
 import 'job_detail_screen.dart';
 import 'login_screen.dart';
+// ApplicationDetailDialog is a public widget defined in job_detail_screen.dart
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -22,10 +23,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _loading = true;
   String? _error;
 
+  List<NotificationItem> _notifications = [];
+  int _unreadCount = 0;
+
   @override
   void initState() {
     super.initState();
     _loadJobs();
+    _loadNotifications();
+  }
+
+  Future<void> _loadNotifications() async {
+    try {
+      final since = await ApiService.getLastSeenNotifications();
+      final items = await ApiService.getNotifications(since: since);
+      if (mounted) {
+        setState(() {
+          _notifications = items;
+          _unreadCount = items.length;
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _openNotifications() async {
+    await ApiService.markNotificationsSeen();
+    setState(() => _unreadCount = 0);
+    if (!mounted) return;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => _NotificationsSheet(notifications: _notifications),
+    );
   }
 
   Future<void> _loadJobs() async {
@@ -50,6 +80,47 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (result == true) _loadJobs();
   }
 
+  Future<void> _toggleVisibility(Job job) async {
+    try {
+      await ApiService.toggleJobVisibility(job.id, isVisible: !job.isVisible);
+      _loadJobs();
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message), backgroundColor: AppTheme.accent));
+      }
+    }
+  }
+
+  Future<void> _deleteJob(Job job) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Role'),
+        content: Text('Delete "${job.title}"? This cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.accent),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ApiService.deleteJob(job.id);
+      _loadJobs();
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message), backgroundColor: AppTheme.accent));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
@@ -57,6 +128,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
       appBar: AppBar(
         title: const Text('PickWise'),
         actions: [
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.notifications_outlined),
+                tooltip: 'New applications',
+                onPressed: _openNotifications,
+              ),
+              if (_unreadCount > 0)
+                Positioned(
+                  top: 8, right: 8,
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(
+                      color: AppTheme.accent, shape: BoxShape.circle),
+                    child: Text('$_unreadCount',
+                      style: const TextStyle(color: Colors.white,
+                        fontSize: 9, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+            ],
+          ),
           PopupMenuButton(
             icon: CircleAvatar(
               backgroundColor: AppTheme.primary.withOpacity(0.2),
@@ -64,8 +157,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 style: const TextStyle(color: AppTheme.primary)),
             ),
             itemBuilder: (_) => [
-              PopupMenuItem(
-                child: Row(children: const [
+              const PopupMenuItem(
+                child: Row(children: [
                   Icon(Icons.business_outlined, size: 16),
                   SizedBox(width: 8), Text('Company Profile'),
                 ]),
@@ -73,10 +166,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
               PopupMenuItem(
                 onTap: () async {
                   await context.read<AuthProvider>().logout();
-                  if (mounted) Navigator.pushReplacement(context,
+                  if (mounted) {
+                    Navigator.pushReplacement(context,
                     MaterialPageRoute(builder: (_) => const LoginScreen()));
+                  }
                 },
-                child: Row(children: const [
+                child: const Row(children: [
                   Icon(Icons.logout, size: 16, color: AppTheme.accent),
                   SizedBox(width: 8),
                   Text('Sign Out', style: TextStyle(color: AppTheme.accent)),
@@ -167,7 +262,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     (_, i) => AnimatedCard(
                       delay: i,
                       onTap: () => _goToJobDetail(_jobs[i]),
-                      child: _JobCard(job: _jobs[i]),
+                      child: _JobCard(
+                        job: _jobs[i],
+                        onToggleVisibility: () => _toggleVisibility(_jobs[i]),
+                        onDelete: () => _deleteJob(_jobs[i]),
+                      ),
                     ),
                     childCount: _jobs.length,
                   ),
@@ -203,7 +302,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
 class _JobCard extends StatelessWidget {
   final Job job;
-  const _JobCard({required this.job});
+  final VoidCallback onToggleVisibility;
+  final VoidCallback onDelete;
+
+  const _JobCard({
+    required this.job,
+    required this.onToggleVisibility,
+    required this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -212,18 +318,60 @@ class _JobCard extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: AppTheme.primary.withOpacity(0.12),
+            color: (job.isVisible ? AppTheme.primary : AppTheme.muted).withOpacity(0.12),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: const Icon(Icons.work_outline, color: AppTheme.primary, size: 20),
+          child: Icon(Icons.work_outline,
+            color: job.isVisible ? AppTheme.primary : AppTheme.muted, size: 20),
         ),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(job.title, style: Theme.of(context).textTheme.titleMedium),
+          Row(children: [
+            Expanded(child: Text(job.title,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: job.isVisible ? null : AppTheme.muted))),
+            if (!job.isVisible)
+              Container(
+                margin: const EdgeInsets.only(left: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppTheme.muted.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: const Text('Hidden',
+                  style: TextStyle(fontSize: 10, color: AppTheme.muted)),
+              ),
+          ]),
           Text(job.department, style: const TextStyle(
             color: AppTheme.muted, fontSize: 12)),
         ])),
-        const Icon(Icons.chevron_right, color: AppTheme.muted),
+        PopupMenuButton<String>(
+          icon: const Icon(Icons.more_vert, color: AppTheme.muted, size: 20),
+          onSelected: (value) {
+            if (value == 'visibility') onToggleVisibility();
+            if (value == 'delete') onDelete();
+          },
+          itemBuilder: (_) => [
+            PopupMenuItem(
+              value: 'visibility',
+              child: Row(children: [
+                Icon(job.isVisible ? Icons.visibility_off : Icons.visibility,
+                  size: 16, color: AppTheme.secondary),
+                const SizedBox(width: 8),
+                Text(job.isVisible ? 'Hide from candidates' : 'Show to candidates'),
+              ]),
+            ),
+            const PopupMenuItem(
+              value: 'delete',
+              child: Row(children: [
+                Icon(Icons.delete_outline, size: 16, color: AppTheme.accent),
+                SizedBox(width: 8),
+                Text('Delete role',
+                  style: TextStyle(color: AppTheme.accent)),
+              ]),
+            ),
+          ],
+        ),
       ]),
       const SizedBox(height: 14),
       Row(children: [
@@ -250,6 +398,163 @@ class _JobCard extends StatelessWidget {
           style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
       ]),
     ]);
+  }
+
+  String _timeAgo(DateTime dt) {
+    final diff = DateTime.now().difference(dt);
+    if (diff.inDays > 0) return '${diff.inDays}d ago';
+    if (diff.inHours > 0) return '${diff.inHours}h ago';
+    return '${diff.inMinutes}m ago';
+  }
+}
+
+
+// ── Notifications Bottom Sheet ────────────────────────────────────────────────
+
+class _NotificationsSheet extends StatelessWidget {
+  final List<NotificationItem> notifications;
+  const _NotificationsSheet({required this.notifications});
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      initialChildSize: 0.6,
+      minChildSize: 0.4,
+      maxChildSize: 0.92,
+      builder: (_, controller) => Container(
+        decoration: const BoxDecoration(
+          color: AppTheme.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(children: [
+          // Handle
+          Container(
+            margin: const EdgeInsets.only(top: 12),
+            width: 40, height: 4,
+            decoration: BoxDecoration(
+              color: AppTheme.muted.withOpacity(0.4),
+              borderRadius: BorderRadius.circular(2)),
+          ),
+          // Header
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            child: Row(children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppTheme.primary.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(8)),
+                child: const Icon(Icons.notifications_outlined,
+                  color: AppTheme.primary, size: 18),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('New Applications',
+                  style: TextStyle(fontWeight: FontWeight.w700,
+                    fontSize: 16, color: AppTheme.onSurface)),
+                Text('${notifications.length} since your last visit',
+                  style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+              ])),
+              IconButton(
+                icon: const Icon(Icons.close, size: 20, color: AppTheme.muted),
+                splashRadius: 18,
+                onPressed: () => Navigator.pop(context),
+              ),
+            ]),
+          ),
+          const Divider(height: 1, color: Color(0xFF2A2A3E)),
+          // List
+          Expanded(
+            child: notifications.isEmpty
+              ? const Center(child: Column(
+                  mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.inbox_outlined, size: 48, color: AppTheme.muted),
+                  SizedBox(height: 12),
+                  Text('No new applications',
+                    style: TextStyle(color: AppTheme.muted)),
+                ]))
+              : ListView.separated(
+                  controller: controller,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  itemCount: notifications.length,
+                  separatorBuilder: (_, __) =>
+                    const Divider(height: 1, color: Color(0xFF2A2A3E)),
+                  itemBuilder: (_, i) =>
+                    _NotificationTile(item: notifications[i]),
+                ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _NotificationTile extends StatelessWidget {
+  final NotificationItem item;
+  const _NotificationTile({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final hasScore = item.techScore != null && item.techTotal != null;
+    final pct = hasScore
+        ? (item.techScore! / item.techTotal! * 100).round()
+        : null;
+    final scoreColor = pct == null
+        ? AppTheme.muted
+        : pct >= 70 ? AppTheme.success
+        : pct >= 40 ? AppTheme.warning
+        : AppTheme.accent;
+
+    return InkWell(
+      onTap: () {
+        showDialog(
+          context: context,
+          builder: (_) => ApplicationDetailDialog(
+            candidateId: item.candidateId,
+            name: item.candidateName,
+          ),
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: AppTheme.primary.withOpacity(0.12),
+            child: Text(
+              item.candidateName.isNotEmpty ? item.candidateName[0].toUpperCase() : '?',
+              style: const TextStyle(color: AppTheme.primary,
+                fontWeight: FontWeight.w700, fontSize: 14)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(item.candidateName,
+              style: const TextStyle(fontWeight: FontWeight.w600,
+                fontSize: 14, color: AppTheme.onSurface)),
+            const SizedBox(height: 2),
+            Text('Applied for ${item.jobTitle}',
+              style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+            if (hasScore) ...[
+              const SizedBox(height: 6),
+              Row(children: [
+                Icon(Icons.quiz_outlined, size: 13, color: scoreColor),
+                const SizedBox(width: 4),
+                Text('Tech score: ${item.techScore}/${item.techTotal} ($pct%)',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
+                    color: scoreColor)),
+              ]),
+            ],
+            const SizedBox(height: 4),
+            const Text('Tap to view full application →',
+              style: TextStyle(fontSize: 11, color: AppTheme.primary)),
+          ])),
+          Text(_timeAgo(item.createdAt),
+            style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
+        ]),
+      ),
+    );
   }
 
   String _timeAgo(DateTime dt) {

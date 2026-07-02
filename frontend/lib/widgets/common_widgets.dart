@@ -85,7 +85,7 @@ class StatusChip extends StatelessWidget {
     }
   }
 
-  String get _label => status[0].toUpperCase() + status.substring(1);
+  String get _label => status.isEmpty ? 'Unknown' : status[0].toUpperCase() + status.substring(1);
 
   @override
   Widget build(BuildContext context) {

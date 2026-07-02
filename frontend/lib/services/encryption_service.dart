@@ -1,6 +1,7 @@
 /// E2EE Service — AES-256-GCM client-side encryption
 /// The decryption key NEVER leaves the client.
 /// The server only stores ciphertext + IV + auth tag.
+library;
 
 import 'dart:convert';
 import 'dart:math';

@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from utils.config import settings
-from routers import auth, jobs, candidates, analysis
+from routers import auth, jobs, candidates, analysis, public
 
 app = FastAPI(
     title="PickWise API",
@@ -31,6 +31,7 @@ app.include_router(auth.router)
 app.include_router(jobs.router)
 app.include_router(candidates.router)
 app.include_router(analysis.router)
+app.include_router(public.router)
 
 
 @app.get("/")

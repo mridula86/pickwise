@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -204,24 +204,24 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppTheme.secondary.withValues(alpha: 0.08),
+              color: AppTheme.secondary.withOpacity(0.08),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppTheme.secondary.withValues(alpha: 0.2)),
+              border: Border.all(color: AppTheme.secondary.withOpacity(0.2)),
             ),
-            child: Row(children: const [
+            child: const Row(children: [
               Icon(Icons.info_outline, color: AppTheme.secondary, size: 16),
               SizedBox(width: 8),
               Expanded(
                   child: Text(
-                'Text is extracted on your device. The raw PDF is encrypted before upload — we never see it.',
+                'Text is extracted on your device. The raw PDF is encrypted before upload â€” we never see it.',
                 style: TextStyle(fontSize: 12, color: AppTheme.secondary),
               )),
             ]),
           ),
           const SizedBox(height: 24),
 
-          // ── Resume PDF picker ─────────────────────────────────────────────
-          SectionHeader(title: 'Resume PDF'),
+          // â”€â”€ Resume PDF picker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          const SectionHeader(title: 'Resume PDF'),
           const SizedBox(height: 12),
 
           GestureDetector(
@@ -231,13 +231,13 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 color: _file != null
-                    ? AppTheme.success.withValues(alpha: 0.08)
+                    ? AppTheme.success.withOpacity(0.08)
                     : AppTheme.surface,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: _file != null
                       ? AppTheme.success
-                      : AppTheme.muted.withValues(alpha: 0.3),
+                      : AppTheme.muted.withOpacity(0.3),
                   width: _file != null ? 2 : 1,
                 ),
               ),
@@ -279,14 +279,14 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
                         const SizedBox(height: 4),
                         Text(
                           '${(_fileBytes!.length / 1024).toStringAsFixed(1)} KB'
-                          '${_pagesFound > 0 ? ' · $_pagesFound pages' : ''}',
+                          '${_pagesFound > 0 ? ' Â· $_pagesFound pages' : ''}',
                           style: const TextStyle(
                               fontSize: 11, color: AppTheme.muted),
                         ),
                       ] else ...[
                         const SizedBox(height: 4),
                         const Text(
-                          'PDF files only · Name & email auto-detected',
+                          'PDF files only Â· Name & email auto-detected',
                           style: TextStyle(fontSize: 11, color: AppTheme.muted),
                         ),
                       ],
@@ -304,15 +304,15 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
               ),
             ),
 
-          // ── Candidate info (auto-filled, editable) ────────────────────────
+          // â”€â”€ Candidate info (auto-filled, editable) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
           if (_file != null) ...[
             const SizedBox(height: 28),
-            SectionHeader(title: 'Candidate Info'),
+            const SectionHeader(title: 'Candidate Info'),
             const SizedBox(height: 4),
             Text(
               _nameAutoFilled || _emailAutoFilled
-                  ? 'Auto-detected from resume — edit if needed'
-                  : 'Could not auto-detect — please enter manually',
+                  ? 'Auto-detected from resume â€” edit if needed'
+                  : 'Could not auto-detect â€” please enter manually',
               style: TextStyle(
                 fontSize: 11,
                 color: _nameAutoFilled || _emailAutoFilled
@@ -371,9 +371,9 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.accent.withValues(alpha: 0.12),
+                color: AppTheme.accent.withOpacity(0.12),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppTheme.accent.withValues(alpha: 0.3)),
+                border: Border.all(color: AppTheme.accent.withOpacity(0.3)),
               ),
               child:
                   Text(_error!, style: const TextStyle(color: AppTheme.accent)),
@@ -460,7 +460,7 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-                color: AppTheme.success.withValues(alpha: 0.15),
+                color: AppTheme.success.withOpacity(0.15),
                 shape: BoxShape.circle),
             child: const Icon(Icons.lock, size: 56, color: AppTheme.success),
           ).animate().scale(curve: Curves.elasticOut),
@@ -508,3 +508,4 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
     );
   }
 }
+

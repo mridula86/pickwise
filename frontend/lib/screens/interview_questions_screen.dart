@@ -5,6 +5,7 @@ import '../models/models.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
+import 'score_reveal_screen.dart';
 
 class InterviewQuestionsScreen extends StatefulWidget {
   final Candidate candidate;
@@ -58,7 +59,9 @@ class _InterviewQuestionsScreenState extends State<InterviewQuestionsScreen> {
     buffer.writeln('Role: ${widget.job.title}\n');
     buffer.writeln('STRATEGY: ${_plan!.interviewStrategy}\n');
     buffer.writeln('RED FLAGS TO PROBE:');
-    for (final f in _plan!.redFlagsToProbe) buffer.writeln('- $f');
+    for (final f in _plan!.redFlagsToProbe) {
+      buffer.writeln('- $f');
+    }
     buffer.writeln('\nQUESTIONS:');
     for (int i = 0; i < _plan!.questions.length; i++) {
       final q = _plan!.questions[i];
@@ -103,7 +106,7 @@ class _InterviewQuestionsScreenState extends State<InterviewQuestionsScreen> {
       title: 'No Questions Yet',
       subtitle: 'Generate personalized interview questions based on this candidate\'s profile',
       action: _generating
-          ? Column(mainAxisSize: MainAxisSize.min, children: const [
+          ? const Column(mainAxisSize: MainAxisSize.min, children: [
               CircularProgressIndicator(color: AppTheme.primary),
               SizedBox(height: 12),
               Text('Claude is crafting personalized questions...',
@@ -135,7 +138,7 @@ class _InterviewQuestionsScreenState extends State<InterviewQuestionsScreen> {
           border: Border.all(color: AppTheme.primary.withOpacity(0.2)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: const [
+          const Row(children: [
             Icon(Icons.psychology, color: AppTheme.primary, size: 16),
             SizedBox(width: 6),
             Text('Interview Strategy', style: TextStyle(
@@ -158,7 +161,7 @@ class _InterviewQuestionsScreenState extends State<InterviewQuestionsScreen> {
             border: Border.all(color: AppTheme.warning.withOpacity(0.3)),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: const [
+            const Row(children: [
               Icon(Icons.flag_outlined, color: AppTheme.warning, size: 14),
               SizedBox(width: 6),
               Text('Probe These Areas', style: TextStyle(
@@ -208,9 +211,22 @@ class _InterviewQuestionsScreenState extends State<InterviewQuestionsScreen> {
         ),
       ),
 
-      // Regenerate button
+      // Action buttons
       Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            onPressed: () => Navigator.push(context,
+              MaterialPageRoute(builder: (_) => ScoreRevealScreen(
+                candidate: widget.candidate, job: widget.job))),
+            icon: const Icon(Icons.analytics_outlined, size: 18),
+            label: const Text('View Score Summary'),
+          ),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
@@ -246,6 +262,7 @@ class _QuestionCardState extends State<_QuestionCard> {
       case 'behavioral': return AppTheme.secondary;
       case 'situational': return AppTheme.warning;
       case 'growth': return const Color(0xFF9C27B0);
+      case 'culture': return AppTheme.success;
       default: return AppTheme.muted;
     }
   }

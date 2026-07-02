@@ -103,6 +103,22 @@ async def get_candidate(candidate_id: str, user=Depends(get_current_user)):
     return candidate
 
 
+@router.get("/{candidate_id}/application")
+async def get_candidate_application(candidate_id: str, user=Depends(get_current_user)):
+    candidate = db.get_candidate(candidate_id)
+    if not candidate or candidate["hr_id"] != user["id"]:
+        raise HTTPException(404, "Candidate not found")
+    application = db.get_application_by_candidate(candidate_id)
+    if not application:
+        raise HTTPException(404, "No application found for this candidate")
+    # Merge resume text from candidate record so HR can view it in one call
+    return {
+        **application,
+        "extracted_text": candidate.get("extracted_text", ""),
+        "candidate_phone": candidate.get("phone") or application.get("candidate_phone"),
+    }
+
+
 @router.delete("/{candidate_id}", status_code=204)
 async def delete_candidate(candidate_id: str, user=Depends(get_current_user)):
     candidate = db.get_candidate(candidate_id)

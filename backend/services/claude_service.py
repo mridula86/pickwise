@@ -258,6 +258,87 @@ Rank them and explain why. Return JSON:
     return _parse_json(text)
 
 
+# ─── Candidate Technical Screening Questions ─────────────────────────────────
+
+TECH_SCREENING_SYSTEM = """You are a senior technical interviewer creating a structured MCQ screening quiz for job applicants.
+Generate practical, role-specific multiple-choice questions with exactly 4 options each and one correct answer.
+Always return valid JSON."""
+
+def generate_technical_screening_questions(job: dict) -> list:
+    """Generate 12 MCQ technical screening questions: 2 easy, 4 moderate, 6 hard."""
+    skills = [s["skill"] for s in job.get("required_skills", [])
+              if s.get("importance") in ("required", "preferred")]
+
+    prompt = f"""Generate exactly 12 multiple-choice technical screening questions for the role below.
+Each question must have exactly 4 answer options. Only one option is correct.
+
+ROLE: {job["title"]}
+EXPERIENCE LEVEL: {job.get("experience_level", "mid")}
+MIN EXPERIENCE: {job.get("min_experience_years", 0)}+ years
+KEY SKILLS: {", ".join(skills[:10])}
+RESPONSIBILITIES: {"; ".join(job.get("responsibilities", [])[:4])}
+
+Distribution:
+- 2 EASY questions  (basic concepts, definitions, common tools)
+- 4 MODERATE questions (practical scenarios, trade-offs, implementation)
+- 6 HARD questions  (architecture, edge cases, advanced problem solving)
+
+Make the wrong options plausible — not obviously wrong.
+
+Return ONLY a JSON array of exactly 12 objects, no extra text:
+[
+  {{
+    "question": "<the actual question>",
+    "difficulty": "easy",
+    "skill_area": "<which skill/topic this tests>",
+    "options": ["<option A>", "<option B>", "<option C>", "<option D>"],
+    "correct_option": <0-3 index of the correct option>
+  }},
+  ...
+]"""
+
+    text = _call(TECH_SCREENING_SYSTEM, prompt, max_tokens=3000)
+    for pattern in [
+        r"```(?:json)?\s*(\[[\s\S]*?\])\s*```",
+        r"(\[[\s\S]*\])",
+    ]:
+        m = re.search(pattern, text)
+        if m:
+            try:
+                result = json.loads(m.group(1))
+                if isinstance(result, list):
+                    return result
+            except json.JSONDecodeError:
+                pass
+    try:
+        result = json.loads(text)
+        if isinstance(result, list):
+            return result
+    except json.JSONDecodeError:
+        pass
+    raise ValueError(f"Could not parse questions list from response: {text[:200]}")
+
+
+# ─── Job Field Suggester ─────────────────────────────────────────────────────
+
+def suggest_job_fields(title: str, level: str, responsibilities: list) -> dict:
+    """Infer department and growth trajectory from job title + metadata."""
+    resp_text = '; '.join(responsibilities[:5]) if responsibilities else 'Not specified'
+    prompt = f"""Given this job role, return the most appropriate department name and a concise growth trajectory.
+
+ROLE TITLE: {title}
+EXPERIENCE LEVEL: {level}
+RESPONSIBILITIES: {resp_text}
+
+Return JSON:
+{{
+  "department": "<concise department name, e.g. Engineering, Product, Design, Marketing, Sales, Finance, HR, Operations, Data, DevOps>",
+  "growth_trajectory": "<1-2 sentence description of where this role leads career-wise, what the next step is>"
+}}"""
+    text = _call(JD_SYSTEM, prompt, max_tokens=300)
+    return _parse_json(text)
+
+
 # ─── JD Parser ───────────────────────────────────────────────────────────────
 
 JD_SYSTEM = """You parse job descriptions into structured data. Always return valid JSON."""

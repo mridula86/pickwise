@@ -14,9 +14,11 @@ DB_PATH = Path(settings.storage_dir) / "db.json"
 
 def _load() -> Dict[str, Any]:
     if not DB_PATH.exists():
-        return {"users": {}, "jobs": {}, "candidates": {}, "analyses": {}, "encrypted_files": {}}
+        return {"users": {}, "jobs": {}, "candidates": {}, "analyses": {}, "encrypted_files": {}, "applications": {}}
     with open(DB_PATH, "r") as f:
-        return json.load(f)
+        data = json.load(f)
+    data.setdefault("applications", {})
+    return data
 
 
 def _save(data: Dict[str, Any]) -> None:
@@ -52,16 +54,31 @@ def get_user_by_id(user_id: str) -> Optional[Dict]:
     return db["users"].get(user_id)
 
 
+def has_any_user() -> bool:
+    db = _load()
+    return len(db["users"]) > 0
+
+
 # --- Jobs ---
 
 def create_job(job_data: Dict, hr_id: str) -> Dict:
     db = _load()
     job_id = str(uuid.uuid4())
     job = {**job_data, "id": job_id, "hr_id": hr_id,
-           "created_at": datetime.utcnow().isoformat(), "candidate_count": 0}
+           "created_at": datetime.utcnow().isoformat(), "candidate_count": 0,
+           "is_visible": True}
     db["jobs"][job_id] = job
     _save(db)
     return job
+
+
+def update_job(job_id: str, updates: Dict) -> Optional[Dict]:
+    db = _load()
+    if job_id not in db["jobs"]:
+        return None
+    db["jobs"][job_id].update(updates)
+    _save(db)
+    return db["jobs"][job_id]
 
 
 def get_jobs_by_hr(hr_id: str) -> List[Dict]:
@@ -159,3 +176,131 @@ def store_encrypted_file_meta(candidate_id: str, meta: Dict) -> None:
 def get_encrypted_file_meta(candidate_id: str) -> Optional[Dict]:
     db = _load()
     return db["encrypted_files"].get(candidate_id)
+
+
+# --- Public / Candidate Portal ---
+
+def get_public_jobs() -> List[Dict]:
+    db = _load()
+    return [j for j in db["jobs"].values() if j.get("is_visible", True)]
+
+
+def get_company_info() -> Dict:
+    db = _load()
+    # Use the earliest-registered user to guarantee a stable company name.
+    users = sorted(db["users"].values(), key=lambda u: u.get("created_at", ""))
+    company_name = users[0]["company_name"] if users else "Our Company"
+    return {
+        "company_name": company_name,
+        "total_open_roles": sum(1 for j in db["jobs"].values() if j.get("is_visible", True)),
+    }
+
+
+def create_application(job_id: str, app_data: Dict) -> Optional[Dict]:
+    db = _load()
+    job = db["jobs"].get(job_id)
+    if not job:
+        return None
+    # Prevent duplicate application for same email + job
+    if any(
+        a["candidate_email"].lower() == app_data["candidate_email"].lower()
+        and a["job_id"] == job_id
+        for a in db["applications"].values()
+    ):
+        return None
+    app_id = str(uuid.uuid4())
+    candidate_id = str(uuid.uuid4())
+    candidate = {
+        "id": candidate_id, "hr_id": job["hr_id"],
+        "name": app_data["candidate_name"], "email": app_data["candidate_email"],
+        "phone": app_data.get("candidate_phone"),
+        "job_id": job_id, "job_title": job["title"],
+        "extracted_text": app_data.get("extracted_text", ""),
+        "encrypted_pdf_hash": "",
+        "ats_status": "pending", "ats_score": None, "ats_summary": None,
+        "analysis_complete": False, "application_id": app_id,
+        "created_at": datetime.utcnow().isoformat(),
+    }
+    db["candidates"][candidate_id] = candidate
+    # Normalise technical_answers to plain dicts (in case Pydantic models sneak through)
+    tech = [
+        t if isinstance(t, dict) else t.dict()
+        for t in app_data.get("technical_answers", [])
+    ]
+    application = {
+        "id": app_id, "candidate_id": candidate_id,
+        "job_id": job_id, "job_title": job["title"],
+        "candidate_name": app_data["candidate_name"],
+        "candidate_email": app_data["candidate_email"],
+        "candidate_phone": app_data.get("candidate_phone"),
+        "salary_expectation": app_data.get("salary_expectation", ""),
+        "work_type_preference": app_data.get("work_type_preference", ""),
+        "work_type_reason": app_data.get("work_type_reason", ""),
+        "wlb_importance": app_data.get("wlb_importance", ""),
+        "preferred_hours": app_data.get("preferred_hours", ""),
+        "pto_expectations": app_data.get("pto_expectations", ""),
+        "current_location": app_data.get("current_location", ""),
+        "willing_to_relocate": app_data.get("willing_to_relocate", False),
+        "preferred_locations": app_data.get("preferred_locations", []),
+        "technical_answers": tech,
+        "tech_score": app_data.get("tech_score"),
+        "tech_total": app_data.get("tech_total"),
+        "notice_period": app_data.get("notice_period", ""),
+        "earliest_start_date": app_data.get("earliest_start_date", ""),
+        "joining_motivation": app_data.get("joining_motivation", ""),
+        "status": "submitted",
+        "created_at": datetime.utcnow().isoformat(),
+    }
+    db["applications"][app_id] = application
+    _save(db)
+    update_job_candidate_count(job_id)
+    return application
+
+
+def get_notifications_for_hr(hr_id: str, since: Optional[str] = None) -> List[Dict]:
+    db = _load()
+    hr_job_ids = {jid for jid, j in db["jobs"].items() if j["hr_id"] == hr_id}
+    apps = [a for a in db["applications"].values() if a.get("job_id") in hr_job_ids]
+    if since:
+        apps = [a for a in apps if a.get("created_at", "") > since]
+    apps.sort(key=lambda a: a.get("created_at", ""), reverse=True)
+    return [
+        {
+            "id": a["id"],
+            "candidate_id": a["candidate_id"],
+            "candidate_name": a["candidate_name"],
+            "candidate_email": a["candidate_email"],
+            "job_id": a["job_id"],
+            "job_title": a["job_title"],
+            "tech_score": a.get("tech_score"),
+            "tech_total": a.get("tech_total"),
+            "created_at": a["created_at"],
+        }
+        for a in apps[:50]
+    ]
+
+
+def get_application(app_id: str) -> Optional[Dict]:
+    db = _load()
+    return db["applications"].get(app_id)
+
+
+def get_application_by_candidate(candidate_id: str) -> Optional[Dict]:
+    db = _load()
+    return next(
+        (a for a in db["applications"].values() if a.get("candidate_id") == candidate_id),
+        None,
+    )
+
+
+def get_applications_by_job(job_id: str) -> List[Dict]:
+    db = _load()
+    return [a for a in db["applications"].values() if a["job_id"] == job_id]
+
+
+def get_applications_by_email(email: str) -> List[Dict]:
+    db = _load()
+    return [
+        a for a in db["applications"].values()
+        if a.get("candidate_email", "").lower() == email.lower()
+    ]

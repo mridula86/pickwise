@@ -8,8 +8,19 @@ from utils.config import settings
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+@router.get("/setup")
+async def setup_status():
+    """Returns whether initial HR account setup is still needed."""
+    return {"needs_setup": not db.has_any_user()}
+
+
 @router.post("/register", response_model=UserOut, status_code=201)
 async def register(data: UserCreate):
+    if db.has_any_user():
+        raise HTTPException(
+            status_code=403,
+            detail="HR account already configured. This system supports only one HR account. Please sign in."
+        )
     user = db.create_user(
         email=data.email,
         hashed_password=hash_password(data.password),

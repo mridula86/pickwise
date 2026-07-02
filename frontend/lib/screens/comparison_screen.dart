@@ -87,7 +87,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
         const SizedBox(height: 24),
 
         // Recommendation
-        SectionHeader(title: 'AI Recommendation'),
+        const SectionHeader(title: 'AI Recommendation'),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.all(16),
@@ -103,7 +103,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
           style: const TextStyle(fontSize: 12, color: AppTheme.muted, height: 1.6)),
 
         const SizedBox(height: 28),
-        SectionHeader(title: 'Rankings'),
+        const SectionHeader(title: 'Rankings'),
         const SizedBox(height: 16),
         ...sortedScores.asMap().entries.map((e) =>
           _RankCard(score: e.value, isWinner: e.value.rank == 1)
@@ -111,7 +111,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
         ),
 
         const SizedBox(height: 28),
-        SectionHeader(title: 'Comparison Matrix'),
+        const SectionHeader(title: 'Comparison Matrix'),
         const SizedBox(height: 16),
 
         // Matrix table
@@ -181,7 +181,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
 
   String _formatDim(String dim) {
     return dim.replaceAll('_', ' ').split(' ')
-        .map((w) => w[0].toUpperCase() + w.substring(1)).join(' ');
+        .map((w) => w.isNotEmpty ? w[0].toUpperCase() + w.substring(1) : w).join(' ');
   }
 }
 
@@ -204,7 +204,7 @@ class _WinnerBanner extends StatelessWidget {
         border: Border.all(color: const Color(0xFFFFD700).withOpacity(0.4), width: 2),
       ),
       child: Column(children: [
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: const [
+        const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(Icons.emoji_events, color: Color(0xFFFFD700), size: 32),
           SizedBox(width: 8),
           Text('Top Candidate', style: TextStyle(

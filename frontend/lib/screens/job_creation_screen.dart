@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import '../models/models.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
@@ -17,6 +16,7 @@ class _JobCreationScreenState extends State<JobCreationScreen> {
   final _jdController = TextEditingController();
   bool _parsing = false;
   bool _saving = false;
+  bool _suggestingFields = false;
   Map<String, dynamic>? _parsed;
   String? _error;
 
@@ -67,6 +67,32 @@ class _JobCreationScreenState extends State<JobCreationScreen> {
     }
   }
 
+  Future<void> _suggestFields() async {
+    if (_titleCtrl.text.trim().isEmpty) {
+      setState(() => _error = 'Enter a job title first so AI can suggest the department and growth trajectory.');
+      return;
+    }
+    setState(() { _suggestingFields = true; _error = null; });
+    try {
+      final result = await ApiService.suggestJobFields(
+        title: _titleCtrl.text.trim(),
+        level: _level,
+        responsibilities: List<String>.from(_responsibilities),
+      );
+      setState(() {
+        if ((result['department'] ?? '').toString().isNotEmpty) {
+          _deptCtrl.text = result['department'];
+        }
+        if ((result['growth_trajectory'] ?? '').toString().isNotEmpty) {
+          _growthCtrl.text = result['growth_trajectory'];
+        }
+        _suggestingFields = false;
+      });
+    } catch (_) {
+      setState(() { _suggestingFields = false; _error = 'AI suggestion failed. Please fill manually.'; });
+    }
+  }
+
   Future<void> _saveJob() async {
     setState(() { _saving = true; _error = null; });
     try {
@@ -106,7 +132,7 @@ class _JobCreationScreenState extends State<JobCreationScreen> {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        GradientHeader(
+        const GradientHeader(
           title: 'Paste Job Description',
           subtitle: 'Claude AI will parse it into structured requirements',
         ),
@@ -165,7 +191,7 @@ class _JobCreationScreenState extends State<JobCreationScreen> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: AppTheme.success.withOpacity(0.3)),
           ),
-          child: Row(children: const [
+          child: const Row(children: [
             Icon(Icons.check_circle_outline, color: AppTheme.success, size: 18),
             SizedBox(width: 8),
             Text('AI parsed your JD — review and edit below',
@@ -176,13 +202,50 @@ class _JobCreationScreenState extends State<JobCreationScreen> {
         const SizedBox(height: 24),
         _field(_titleCtrl, 'Job Title', Icons.work_outline),
         const SizedBox(height: 16),
-        _field(_deptCtrl, 'Department', Icons.business_outlined),
+
+        // Department — with AI suggest button
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: TextFormField(
+              controller: _deptCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Department',
+                prefixIcon: Icon(Icons.business_outlined),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _AiSuggestButton(
+            loading: _suggestingFields,
+            onTap: _suggestFields,
+          ),
+        ]),
+
         const SizedBox(height: 16),
-        _field(_growthCtrl, 'Growth Trajectory', Icons.trending_up, maxLines: 2,
-          hint: 'e.g., This role evolves into Senior Engineer within 2 years'),
+
+        // Growth Trajectory — with AI suggest button
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: TextFormField(
+              controller: _growthCtrl,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'Growth Trajectory',
+                prefixIcon: Icon(Icons.trending_up),
+                hintText: 'e.g., This role evolves into Senior Engineer within 2 years',
+                alignLabelWithHint: true,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _AiSuggestButton(
+            loading: _suggestingFields,
+            onTap: _suggestFields,
+          ),
+        ]),
 
         const SizedBox(height: 24),
-        SectionHeader(title: 'Experience Requirements'),
+        const SectionHeader(title: 'Experience Requirements'),
         const SizedBox(height: 16),
         Row(children: [
           Expanded(
@@ -349,6 +412,50 @@ class _JobCreationScreenState extends State<JobCreationScreen> {
         labelText: label, hintText: hint,
         prefixIcon: Icon(icon),
         alignLabelWithHint: maxLines > 1,
+      ),
+    );
+  }
+}
+
+
+class _AiSuggestButton extends StatelessWidget {
+  final bool loading;
+  final VoidCallback onTap;
+  const _AiSuggestButton({required this.loading, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Auto-fill with AI',
+      child: InkWell(
+        onTap: loading ? null : onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          width: 44,
+          height: 56,
+          decoration: BoxDecoration(
+            gradient: loading
+                ? null
+                : const LinearGradient(
+                    colors: [AppTheme.primary, AppTheme.secondary],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+            color: loading ? AppTheme.surfaceVariant : null,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFF3A3A5C)),
+          ),
+          child: loading
+              ? const Center(
+                  child: SizedBox(
+                    width: 16, height: 16,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: AppTheme.primary),
+                  ),
+                )
+              : const Icon(Icons.auto_awesome_rounded,
+                  size: 18, color: Colors.white),
+        ),
       ),
     );
   }

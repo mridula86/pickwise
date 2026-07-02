@@ -1,6 +1,7 @@
 /// PDF Extraction Service
 /// Extracts text from PDF locally in Flutter — before any network call.
 /// This is the E2EE boundary: text extraction happens on the client.
+library;
 
 import 'dart:typed_data';
 import 'package:syncfusion_flutter_pdf/pdf.dart';

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/models.dart';
@@ -26,6 +25,7 @@ class ApiService {
       _storage.write(key: _tokenKey, value: token);
 
   static Future<void> clearToken() => _storage.delete(key: _tokenKey);
+
 
   // ─── HTTP Helpers ────────────────────────────────────────────────────────────
 
@@ -92,6 +92,19 @@ class ApiService {
     return User.fromJson(_parseResponse(res));
   }
 
+  static Future<bool> checkNeedsSetup() async {
+    try {
+      final res = await http.get(
+        Uri.parse('$baseUrl/auth/setup'),
+        headers: await _headers(auth: false),
+      );
+      final data = _parseResponse(res);
+      return data['needs_setup'] as bool? ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
   static Future<User> getMe() async {
     final res = await http.get(
       Uri.parse('$baseUrl/auth/me'),
@@ -124,6 +137,23 @@ class ApiService {
       Uri.parse('$baseUrl/jobs/parse-jd'),
       headers: await _headers(),
       body: jsonEncode({'jd_text': jdText}),
+    );
+    return _parseResponse(res);
+  }
+
+  static Future<Map<String, dynamic>> suggestJobFields({
+    required String title,
+    String level = 'mid',
+    List<String> responsibilities = const [],
+  }) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/jobs/suggest-fields'),
+      headers: await _headers(),
+      body: jsonEncode({
+        'title': title,
+        'level': level,
+        'responsibilities': responsibilities,
+      }),
     );
     return _parseResponse(res);
   }
@@ -250,6 +280,71 @@ class ApiService {
     return _parseResponse(res);
   }
 
+  // ─── Public / Candidate Portal ───────────────────────────────────────────────
+
+  static Future<CandidateProfile> candidateLogin(String email) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/public/candidate-login'),
+      headers: await _headers(auth: false),
+      body: jsonEncode({'email': email}),
+    );
+    return CandidateProfile.fromJson(_parseResponse(res));
+  }
+
+  static Future<CompanyInfo> getCompanyInfo() async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/public/company'),
+      headers: await _headers(auth: false),
+    );
+    return CompanyInfo.fromJson(_parseResponse(res));
+  }
+
+  static Future<List<Job>> getPublicJobs() async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/public/jobs'),
+      headers: await _headers(auth: false),
+    );
+    return _parseListResponse(res).map((j) => Job.fromJson(j)).toList();
+  }
+
+  static Future<Job> getPublicJob(String jobId) async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/public/jobs/$jobId'),
+      headers: await _headers(auth: false),
+    );
+    return Job.fromJson(_parseResponse(res));
+  }
+
+  static Future<List<TechScreeningQuestion>> getTechnicalQuestions(
+      String jobId) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/public/jobs/$jobId/technical-questions'),
+      headers: await _headers(auth: false),
+    );
+    final data = _parseResponse(res);
+    return (data['questions'] as List? ?? [])
+        .map((q) => TechScreeningQuestion.fromJson(q as Map<String, dynamic>))
+        .toList();
+  }
+
+  static Future<ApplicationResult> submitApplication(
+      ApplicationSubmission submission) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/public/apply'),
+      headers: await _headers(auth: false),
+      body: jsonEncode(submission.toJson()),
+    );
+    return ApplicationResult.fromJson(_parseResponse(res));
+  }
+
+  static Future<Map<String, dynamic>> getCandidateApplication(String candidateId) async {
+    final res = await http.get(
+      Uri.parse('$baseUrl/candidates/$candidateId/application'),
+      headers: await _headers(),
+    );
+    return _parseResponse(res);
+  }
+
   static Future<void> deleteCandidate(String candidateId) async {
     final res = await http.delete(
       Uri.parse('$baseUrl/candidates/$candidateId'),
@@ -260,6 +355,60 @@ class ApiService {
       try { detail = jsonDecode(res.body)['detail'] ?? detail; } catch (_) {}
       throw ApiException(res.statusCode, detail);
     }
+  }
+
+  static Future<void> deleteJob(String jobId) async {
+    final res = await http.delete(
+      Uri.parse('$baseUrl/jobs/$jobId'),
+      headers: await _headers(),
+    );
+    if (res.statusCode != 204) {
+      String detail = 'Delete failed';
+      try { detail = jsonDecode(res.body)['detail'] ?? detail; } catch (_) {}
+      throw ApiException(res.statusCode, detail);
+    }
+  }
+
+  static Future<Job> toggleJobVisibility(String jobId, {required bool isVisible}) async {
+    final res = await http.patch(
+      Uri.parse('$baseUrl/jobs/$jobId/visibility'),
+      headers: await _headers(),
+      body: jsonEncode({'is_visible': isVisible}),
+    );
+    return Job.fromJson(_parseResponse(res));
+  }
+
+  // ─── Candidate Session ───────────────────────────────────────────────────────
+
+  static const _candidateProfileKey = 'pickwise_candidate_profile';
+
+  static Future<String?> getStoredCandidateProfile() =>
+      _storage.read(key: _candidateProfileKey);
+
+  static Future<void> saveCandidateProfile(String json) =>
+      _storage.write(key: _candidateProfileKey, value: json);
+
+  static Future<void> clearCandidateProfile() =>
+      _storage.delete(key: _candidateProfileKey);
+
+  // ─── Notifications ───────────────────────────────────────────────────────────
+
+  static const _lastSeenKey = 'pickwise_last_seen_notifications';
+
+  static Future<String?> getLastSeenNotifications() =>
+      _storage.read(key: _lastSeenKey);
+
+  static Future<void> markNotificationsSeen() =>
+      _storage.write(key: _lastSeenKey, value: DateTime.now().toUtc().toIso8601String());
+
+  static Future<List<NotificationItem>> getNotifications({String? since}) async {
+    final uri = since != null
+        ? Uri.parse('$baseUrl/jobs/notifications?since=${Uri.encodeComponent(since)}')
+        : Uri.parse('$baseUrl/jobs/notifications');
+    final res = await http.get(uri, headers: await _headers());
+    return _parseListResponse(res)
+        .map((j) => NotificationItem.fromJson(j as Map<String, dynamic>))
+        .toList();
   }
 
   // ─── Run ATS for all candidates in a job ────────────────────────────────────

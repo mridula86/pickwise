@@ -1,16 +1,20 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../models/models.dart';
 import 'api_service.dart';
 
 class AuthProvider extends ChangeNotifier {
   User? _user;
+  CandidateProfile? _candidateProfile;
   bool _loading = false;
   String? _error;
 
   User? get user => _user;
+  CandidateProfile? get candidateProfile => _candidateProfile;
   bool get loading => _loading;
   String? get error => _error;
   bool get isLoggedIn => _user != null;
+  bool get isCandidateLoggedIn => _candidateProfile != null;
 
   Future<bool> tryRestoreSession() async {
     final token = await ApiService.getToken();
@@ -59,5 +63,37 @@ class AuthProvider extends ChangeNotifier {
     await ApiService.clearToken();
     _user = null;
     notifyListeners();
+  }
+
+  Future<bool> candidateLogin(String email) async {
+    _loading = true; _error = null; notifyListeners();
+    try {
+      final profile = await ApiService.candidateLogin(email);
+      _candidateProfile = profile;
+      await ApiService.saveCandidateProfile(jsonEncode(profile.toJson()));
+      _loading = false; notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      _error = e.message; _loading = false; notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> candidateLogout() async {
+    await ApiService.clearCandidateProfile();
+    _candidateProfile = null;
+    notifyListeners();
+  }
+
+  Future<void> tryRestoreCandidateSession() async {
+    final stored = await ApiService.getStoredCandidateProfile();
+    if (stored == null) return;
+    try {
+      _candidateProfile = CandidateProfile.fromJson(
+        jsonDecode(stored) as Map<String, dynamic>);
+      notifyListeners();
+    } catch (_) {
+      await ApiService.clearCandidateProfile();
+    }
   }
 }

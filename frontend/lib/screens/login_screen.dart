@@ -1,9 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
+import '../services/api_service.dart';
 import '../services/auth_provider.dart';
 import '../theme/app_theme.dart';
 import 'dashboard_screen.dart';
+import 'candidate_home_screen.dart';
+
+// Public email domains that are not valid work emails for HR registration.
+const _publicDomains = {
+  'gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'live.com',
+  'icloud.com', 'protonmail.com', 'aol.com', 'ymail.com', 'mail.com',
+  'zoho.com', 'msn.com', 'me.com', 'googlemail.com', 'yandex.com',
+};
+
+bool _isWorkEmail(String email) {
+  final parts = email.trim().toLowerCase().split('@');
+  if (parts.length != 2 || parts[1].isEmpty) return false;
+  return !_publicDomains.contains(parts[1]);
+}
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -14,12 +29,33 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   bool _isLogin = true;
+  bool _needsSetup = false;
+  bool _checkingSetup = true;
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _companyName = TextEditingController();
   final _fullName = TextEditingController();
   bool _obscure = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkSetup();
+  }
+
+  Future<void> _checkSetup() async {
+    final needs = await ApiService.checkNeedsSetup();
+    if (mounted) {
+      setState(() {
+        _needsSetup = needs;
+        // If setup is needed (no account yet), default to Create Account tab.
+        // If account exists, lock to Sign In.
+        _isLogin = !needs;
+        _checkingSetup = false;
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -58,60 +94,116 @@ class _LoginScreenState extends State<LoginScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: Column(children: [
+
+              // Back to candidate portal
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => Navigator.pushReplacement(context,
+                    MaterialPageRoute(builder: (_) => const CandidateHomeScreen())),
+                  icon: const Icon(Icons.arrow_back_ios_rounded, size: 13),
+                  label: const Text('Back to Candidate Portal',
+                    style: TextStyle(fontSize: 12)),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.muted,
+                    padding: EdgeInsets.zero,
+                  ),
+                ),
+              ).animate().fadeIn(delay: 50.ms),
+
+              const SizedBox(height: 20),
+
               // Logo & Title
               Container(
                 padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   gradient: LinearGradient(
                     colors: [AppTheme.primary, AppTheme.secondary],
                     begin: Alignment.topLeft, end: Alignment.bottomRight,
                   ),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.psychology_rounded,
-                  size: 48, color: Colors.white),
+                child: const Icon(Icons.admin_panel_settings_rounded,
+                  size: 40, color: Colors.white),
               ).animate().scale(duration: 600.ms, curve: Curves.elasticOut),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
 
-              Text('PickWise',
+              Text('HR Portal',
                 style: Theme.of(context).textTheme.displayMedium?.copyWith(
                   fontWeight: FontWeight.w800,
-                  foreground: Paint()..shader = LinearGradient(
+                  foreground: Paint()..shader = const LinearGradient(
                     colors: [AppTheme.primary, AppTheme.secondary],
                   ).createShader(const Rect.fromLTWH(0, 0, 200, 50)),
                 ),
               ).animate().fadeIn(delay: 200.ms),
 
               const SizedBox(height: 6),
-              Text('E2EE HR Intelligence Platform',
-                style: const TextStyle(color: AppTheme.muted, fontSize: 14))
-                  .animate().fadeIn(delay: 300.ms),
+              const Text('PickWise · HR Intelligence Platform',
+                style: TextStyle(color: AppTheme.muted, fontSize: 13))
+                  .animate().fadeIn(delay: 280.ms),
 
               const SizedBox(height: 8),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Icon(Icons.lock, size: 12, color: AppTheme.secondary),
-                const SizedBox(width: 4),
-                Text('AES-256-GCM Encrypted · Resume data stays on your device',
-                  style: const TextStyle(color: AppTheme.secondary, fontSize: 11)),
-              ]).animate().fadeIn(delay: 400.ms),
 
-              const SizedBox(height: 40),
-
-              // Toggle
+              // Work email badge
               Container(
-                padding: const EdgeInsets.all(4),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppTheme.surface,
-                  borderRadius: BorderRadius.circular(12),
+                  color: AppTheme.warning.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppTheme.warning.withOpacity(0.3)),
                 ),
-                child: Row(children: [
-                  _tab('Sign In', _isLogin, () => setState(() => _isLogin = true)),
-                  _tab('Create Account', !_isLogin, () => setState(() => _isLogin = false)),
+                child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.shield_outlined, size: 12, color: AppTheme.warning),
+                  SizedBox(width: 6),
+                  Text('Work email required',
+                    style: TextStyle(color: AppTheme.warning,
+                      fontSize: 11, fontWeight: FontWeight.w600)),
                 ]),
-              ).animate().fadeIn(delay: 500.ms),
+              ).animate().fadeIn(delay: 350.ms),
 
               const SizedBox(height: 32),
+
+              if (_checkingSetup)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: CircularProgressIndicator(
+                    color: AppTheme.primary, strokeWidth: 2),
+                )
+              else if (!_needsSetup)
+                // Account already exists — show a locked sign-in indicator
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primary.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.primary.withOpacity(0.25)),
+                  ),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.lock_person_rounded,
+                      size: 14, color: AppTheme.primary),
+                    SizedBox(width: 8),
+                    Text('Single HR account · Sign in to continue',
+                      style: TextStyle(color: AppTheme.primary,
+                        fontSize: 12, fontWeight: FontWeight.w500)),
+                  ]),
+                ).animate().fadeIn(delay: 400.ms)
+              else
+                // No account yet — show the tab toggle to allow initial setup
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surface,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(children: [
+                    _tab('Sign In', _isLogin, () => setState(() => _isLogin = true)),
+                    _tab('Create Account', !_isLogin,
+                      () => setState(() => _isLogin = false)),
+                  ]),
+                ).animate().fadeIn(delay: 450.ms),
+
+              const SizedBox(height: 28),
 
               // Form
               Form(
@@ -123,7 +215,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       decoration: const InputDecoration(
                         labelText: 'Full Name',
                         prefixIcon: Icon(Icons.person_outline)),
-                      validator: (v) => v!.isEmpty ? 'Required' : null,
+                      validator: (v) => v!.trim().isEmpty ? 'Required' : null,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -131,7 +223,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       decoration: const InputDecoration(
                         labelText: 'Company Name',
                         prefixIcon: Icon(Icons.business_outlined)),
-                      validator: (v) => v!.isEmpty ? 'Required' : null,
+                      validator: (v) => v!.trim().isEmpty ? 'Required' : null,
                     ),
                     const SizedBox(height: 16),
                   ],
@@ -140,8 +232,15 @@ class _LoginScreenState extends State<LoginScreen> {
                     keyboardType: TextInputType.emailAddress,
                     decoration: const InputDecoration(
                       labelText: 'Work Email',
-                      prefixIcon: Icon(Icons.email_outlined)),
-                    validator: (v) => v!.contains('@') ? null : 'Valid email required',
+                      prefixIcon: Icon(Icons.email_outlined),
+                      helperText: 'Must be a company email (not Gmail, Yahoo, etc.)'),
+                    validator: (v) {
+                      if (!v!.contains('@')) return 'Valid email required';
+                      if (!_isWorkEmail(v)) {
+                        return 'Please use your company work email address';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
@@ -151,7 +250,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       labelText: 'Password',
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
-                        icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
+                        icon: Icon(_obscure
+                          ? Icons.visibility_off : Icons.visibility),
                         onPressed: () => setState(() => _obscure = !_obscure),
                       ),
                     ),
@@ -159,7 +259,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ? 'Minimum 8 characters' : null,
                   ),
                 ]),
-              ).animate().fadeIn(delay: 600.ms),
+              ).animate().fadeIn(delay: 550.ms),
 
               if (auth.error != null) ...[
                 const SizedBox(height: 16),
@@ -189,13 +289,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       ? const SizedBox(width: 20, height: 20,
                           child: CircularProgressIndicator(
                             color: Colors.white, strokeWidth: 2))
-                      : Text(_isLogin ? 'Sign In' : 'Create Account'),
+                      : Text(_isLogin ? 'Sign In to HR Portal' : 'Create HR Account'),
                 ),
-              ).animate().fadeIn(delay: 700.ms),
+              ).animate().fadeIn(delay: 650.ms),
 
-              const SizedBox(height: 32),
+              const SizedBox(height: 28),
 
-              // E2EE Badge
+              // E2EE security badge
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -203,22 +303,21 @@ class _LoginScreenState extends State<LoginScreen> {
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AppTheme.secondary.withOpacity(0.3)),
                 ),
-                child: Row(children: [
-                  const Icon(Icons.security, color: AppTheme.secondary, size: 28),
-                  const SizedBox(width: 12),
+                child: const Row(children: [
+                  Icon(Icons.security, color: AppTheme.secondary, size: 26),
+                  SizedBox(width: 12),
                   Expanded(child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start, children: const [
-                      Text('True End-to-End Encryption',
-                        style: TextStyle(fontWeight: FontWeight.w600,
-                          color: AppTheme.secondary, fontSize: 13)),
-                      SizedBox(height: 4),
-                      Text('Resumes are encrypted on your device before upload. '
-                        'We never see your candidates\' raw documents.',
-                        style: TextStyle(fontSize: 11, color: AppTheme.muted)),
-                    ],
-                  )),
+                    crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('End-to-End Encrypted',
+                      style: TextStyle(fontWeight: FontWeight.w600,
+                        color: AppTheme.secondary, fontSize: 13)),
+                    SizedBox(height: 4),
+                    Text('Candidate resumes are encrypted on device. '
+                      'The server never holds unencrypted documents.',
+                      style: TextStyle(fontSize: 11, color: AppTheme.muted)),
+                  ])),
                 ]),
-              ).animate().fadeIn(delay: 800.ms),
+              ).animate().fadeIn(delay: 750.ms),
             ]),
           ),
         ),

@@ -23,11 +23,9 @@ class AppTheme {
         primary: primary,
         secondary: secondary,
         surface: surface,
-        background: background,
         onPrimary: Colors.white,
         onSecondary: Colors.black,
         onSurface: onSurface,
-        onBackground: onSurface,
         error: accent,
       ),
       scaffoldBackgroundColor: background,
@@ -53,7 +51,7 @@ class AppTheme {
           fontSize: 18, fontWeight: FontWeight.w600, color: onSurface),
         iconTheme: const IconThemeData(color: onSurface),
       ),
-      cardTheme: CardThemeData(
+      cardTheme: CardTheme(
         color: surfaceVariant,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

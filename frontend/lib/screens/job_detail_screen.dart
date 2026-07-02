@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
+import '../services/auth_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 import 'resume_upload_screen.dart';
@@ -61,6 +62,13 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         .then((_) => _loadCandidates());
   }
 
+  Future<void> _viewApplication(Candidate c) async {
+    showDialog(
+      context: context,
+      builder: (_) => ApplicationDetailDialog(candidateId: c.id, name: c.name),
+    );
+  }
+
   Future<void> _deleteCandidate(Candidate candidate) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -118,6 +126,15 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
               icon: const Icon(Icons.compare_arrows, size: 18),
               label: Text('Compare (${_selectedIds.length})'),
             ),
+          IconButton(
+            icon: const Icon(Icons.logout_rounded, size: 20),
+            color: AppTheme.accent,
+            tooltip: 'Logout',
+            onPressed: () {
+              context.read<AuthProvider>().logout();
+              Navigator.of(context).popUntil((route) => route.isFirst);
+            },
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -218,11 +235,15 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                         candidate: c,
                         selected: selected,
                         onSelect: () => setState(() {
-                          if (selected) _selectedIds.remove(c.id);
-                          else _selectedIds.add(c.id);
+                          if (selected) {
+                            _selectedIds.remove(c.id);
+                          } else {
+                            _selectedIds.add(c.id);
+                          }
                         }),
                         onAnalyze: () => _openCandidate(c),
                         onDelete: () => _deleteCandidate(c),
+                        onViewApplication: () => _viewApplication(c),
                       ),
                     );
                   },
@@ -241,9 +262,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
+          color: color.withOpacity(0.08),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: color.withValues(alpha: 0.2)),
+          border: Border.all(color: color.withOpacity(0.2)),
         ),
         child: Column(children: [
           Text('$count', style: TextStyle(fontSize: 22,
@@ -261,11 +282,12 @@ class _CandidateRow extends StatelessWidget {
   final VoidCallback onSelect;
   final VoidCallback onAnalyze;
   final VoidCallback onDelete;
+  final VoidCallback onViewApplication;
 
   const _CandidateRow({
     required this.candidate, required this.selected,
     required this.onSelect, required this.onAnalyze,
-    required this.onDelete,
+    required this.onDelete, required this.onViewApplication,
   });
 
   @override
@@ -280,7 +302,7 @@ class _CandidateRow extends StatelessWidget {
             shape: BoxShape.circle,
             color: selected ? AppTheme.primary : Colors.transparent,
             border: Border.all(
-              color: selected ? AppTheme.primary : AppTheme.muted.withValues(alpha: 0.4),
+              color: selected ? AppTheme.primary : AppTheme.muted.withOpacity(0.4),
               width: 2,
             ),
           ),
@@ -291,8 +313,8 @@ class _CandidateRow extends StatelessWidget {
       ),
       const SizedBox(width: 12),
       CircleAvatar(
-        backgroundColor: AppTheme.primary.withValues(alpha: 0.15),
-        child: Text(candidate.name[0].toUpperCase(),
+        backgroundColor: AppTheme.primary.withOpacity(0.15),
+        child: Text(candidate.name.isNotEmpty ? candidate.name[0].toUpperCase() : '?',
           style: const TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w600)),
       ),
       const SizedBox(width: 12),
@@ -310,7 +332,14 @@ class _CandidateRow extends StatelessWidget {
               color: scoreColor(candidate.atsScore!))),
         ],
       ]),
-      const SizedBox(width: 8),
+      const SizedBox(width: 4),
+      IconButton(
+        icon: const Icon(Icons.assignment_outlined, size: 18),
+        color: AppTheme.secondary,
+        splashRadius: 18,
+        tooltip: 'View application responses',
+        onPressed: onViewApplication,
+      ),
       IconButton(
         icon: const Icon(Icons.delete_outline, size: 18),
         color: AppTheme.muted,
@@ -321,3 +350,415 @@ class _CandidateRow extends StatelessWidget {
     ]);
   }
 }
+
+
+// ── Application Detail Dialog (public — also used from dashboard notifications) ─
+
+class ApplicationDetailDialog extends StatefulWidget {
+  final String candidateId;
+  final String name;
+
+  const ApplicationDetailDialog({
+    super.key, required this.candidateId, required this.name,
+  });
+
+  @override
+  State<ApplicationDetailDialog> createState() => _ApplicationDetailDialogState();
+}
+
+class _ApplicationDetailDialogState extends State<ApplicationDetailDialog>
+    with SingleTickerProviderStateMixin {
+  Map<String, dynamic>? _data;
+  bool _loading = true;
+  String? _error;
+  late final TabController _tabs;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: 3, vsync: this);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final data = await ApiService.getCandidateApplication(widget.candidateId);
+      setState(() { _data = data; _loading = false; });
+    } catch (_) {
+      setState(() {
+        _loading = false;
+        _error = 'No application form data found for this candidate.\n'
+            '(May have been uploaded directly by HR.)';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: AppTheme.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 600, maxHeight: 780),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          // Header
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 20, 12, 0),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Color(0xFF2A2A3E)))),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.secondary.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(8)),
+                  child: const Icon(Icons.assignment_outlined,
+                    color: AppTheme.secondary, size: 18),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Full Application',
+                    style: TextStyle(fontWeight: FontWeight.w700,
+                      fontSize: 15, color: AppTheme.onSurface)),
+                  Text(widget.name,
+                    style: const TextStyle(color: AppTheme.muted, fontSize: 12)),
+                ])),
+                IconButton(
+                  icon: const Icon(Icons.close, size: 18),
+                  color: AppTheme.muted,
+                  splashRadius: 16,
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ]),
+              if (!_loading && _error == null) ...[
+                const SizedBox(height: 12),
+                TabBar(
+                  controller: _tabs,
+                  labelStyle: const TextStyle(fontSize: 12,
+                    fontWeight: FontWeight.w600),
+                  unselectedLabelStyle: const TextStyle(fontSize: 12),
+                  indicatorColor: AppTheme.primary,
+                  labelColor: AppTheme.primary,
+                  unselectedLabelColor: AppTheme.muted,
+                  tabs: const [
+                    Tab(text: 'Responses'),
+                    Tab(text: 'Tech Score'),
+                    Tab(text: 'Resume'),
+                  ],
+                ),
+              ],
+            ]),
+          ),
+
+          // Body
+          Flexible(child: _loading
+            ? const Center(child: Padding(
+                padding: EdgeInsets.all(40),
+                child: CircularProgressIndicator(
+                  color: AppTheme.primary, strokeWidth: 2)))
+            : _error != null
+              ? Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.info_outline,
+                      color: AppTheme.muted, size: 36),
+                    const SizedBox(height: 12),
+                    Text(_error!, textAlign: TextAlign.center,
+                      style: const TextStyle(color: AppTheme.muted, fontSize: 13)),
+                  ]))
+              : TabBarView(
+                  controller: _tabs,
+                  children: [
+                    SingleChildScrollView(
+                      padding: const EdgeInsets.all(20),
+                      child: _ResponsesTab(data: _data!)),
+                    SingleChildScrollView(
+                      padding: const EdgeInsets.all(20),
+                      child: _TechScoreTab(data: _data!)),
+                    SingleChildScrollView(
+                      padding: const EdgeInsets.all(20),
+                      child: _ResumeTab(data: _data!)),
+                  ],
+                )),
+        ]),
+      ),
+    );
+  }
+}
+
+
+// ── Tab 1 — Responses ─────────────────────────────────────────────────────────
+
+class _ResponsesTab extends StatelessWidget {
+  final Map<String, dynamic> data;
+  const _ResponsesTab({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _section('Work & Pay', [
+        _row('Salary Expectation', data['salary_expectation']),
+        _row('Work Type', data['work_type_preference']),
+        if ((data['work_type_reason'] ?? '').isNotEmpty)
+          _row('Reason', data['work_type_reason']),
+      ]),
+      _section('Work-Life Balance', [
+        _row('WLB Importance', data['wlb_importance']),
+        _row('Preferred Hours', data['preferred_hours']),
+        _row('PTO Expectations', data['pto_expectations']),
+      ]),
+      _section('Location', [
+        _row('Current Location', data['current_location']),
+        _row('Willing to Relocate',
+          (data['willing_to_relocate'] ?? false) ? 'Yes' : 'No'),
+        if ((data['preferred_locations'] as List? ?? []).isNotEmpty)
+          _row('Preferred Locations',
+            (data['preferred_locations'] as List).join(', ')),
+      ]),
+      _section('Joining Timeline', [
+        _row('Notice Period', data['notice_period']),
+        _row('Earliest Start', data['earliest_start_date']),
+        _row('Motivation', data['joining_motivation']),
+      ]),
+    ]);
+  }
+
+  Widget _section(String title, List<Widget> rows) {
+    final visible = rows.where((w) => w is! SizedBox).toList();
+    if (visible.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w700,
+          fontSize: 13, color: AppTheme.primary)),
+        const SizedBox(height: 10),
+        Container(
+          decoration: BoxDecoration(
+            color: AppTheme.surfaceVariant,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFF2A2A3E))),
+          child: Column(children: rows.asMap().entries.map((e) =>
+            Column(children: [
+              e.value,
+              if (e.key < rows.length - 1)
+                const Divider(height: 1, color: Color(0xFF2A2A3E)),
+            ])).toList()),
+        ),
+      ]),
+    );
+  }
+
+  Widget _row(String label, dynamic value) {
+    final text = value?.toString() ?? '';
+    if (text.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(width: 140,
+          child: Text(label, style: const TextStyle(
+            color: AppTheme.muted, fontSize: 12))),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text, style: const TextStyle(
+          color: AppTheme.onSurface, fontSize: 13))),
+      ]),
+    );
+  }
+}
+
+
+// ── Tab 2 — Tech Score ────────────────────────────────────────────────────────
+
+class _TechScoreTab extends StatelessWidget {
+  final Map<String, dynamic> data;
+  const _TechScoreTab({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final score = data['tech_score'] as int?;
+    final total = data['tech_total'] as int?;
+    final answers = data['technical_answers'] as List? ?? [];
+
+    if (score == null || total == null || total == 0) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(40),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.quiz_outlined, size: 48, color: AppTheme.muted),
+            SizedBox(height: 12),
+            Text('No tech screening data available for this candidate.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppTheme.muted, fontSize: 13)),
+          ]),
+        ),
+      );
+    }
+
+    final pct = (score / total * 100).round();
+    final color = pct >= 70 ? AppTheme.success
+        : pct >= 40 ? AppTheme.warning
+        : AppTheme.accent;
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      // Score card
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 24),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.07),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withOpacity(0.3)),
+        ),
+        child: Column(children: [
+          Container(
+            width: 88, height: 88,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: color.withOpacity(0.12),
+              border: Border.all(color: color, width: 3),
+            ),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text('$score',
+                style: TextStyle(color: color, fontSize: 28,
+                  fontWeight: FontWeight.w800)),
+              Text('/ $total',
+                style: TextStyle(color: color.withOpacity(0.65), fontSize: 12)),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          Text('$pct% Score',
+            style: TextStyle(color: color, fontSize: 18,
+              fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          Text(
+            pct >= 70
+              ? 'Strong technical performance — well prepared for this role.'
+              : pct >= 40
+              ? 'Moderate score — some gaps in technical knowledge.'
+              : 'Below expectations — significant technical gaps.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppTheme.muted, fontSize: 12, height: 1.5)),
+          const SizedBox(height: 16),
+          // Progress bar
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: score / total,
+              minHeight: 8,
+              backgroundColor: color.withOpacity(0.15),
+              valueColor: AlwaysStoppedAnimation(color),
+            ),
+          ),
+        ]),
+      ),
+
+      if (answers.isNotEmpty) ...[
+        const SizedBox(height: 24),
+        const Text('Technical Experience Answers',
+          style: TextStyle(fontWeight: FontWeight.w700,
+            fontSize: 13, color: AppTheme.primary)),
+        const SizedBox(height: 10),
+        Container(
+          decoration: BoxDecoration(
+            color: AppTheme.surfaceVariant,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFF2A2A3E))),
+          child: Column(
+            children: answers.asMap().entries.map((e) {
+              final t = e.value as Map<String, dynamic>;
+              return Column(children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14, vertical: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                    SizedBox(width: 120,
+                      child: Text(t['skill'] ?? '',
+                        style: const TextStyle(color: AppTheme.muted,
+                          fontSize: 12))),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(
+                      t['experience_description'] ?? '—',
+                      style: const TextStyle(color: AppTheme.onSurface,
+                        fontSize: 13))),
+                  ]),
+                ),
+                if (e.key < answers.length - 1)
+                  const Divider(height: 1, color: Color(0xFF2A2A3E)),
+              ]);
+            }).toList(),
+          ),
+        ),
+      ],
+    ]);
+  }
+}
+
+
+// ── Tab 3 — Resume ────────────────────────────────────────────────────────────
+
+class _ResumeTab extends StatelessWidget {
+  final Map<String, dynamic> data;
+  const _ResumeTab({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = (data['extracted_text'] ?? '').toString().trim();
+
+    if (text.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(40),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.description_outlined, size: 48, color: AppTheme.muted),
+            SizedBox(height: 12),
+            Text('No resume text available for this candidate.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppTheme.muted, fontSize: 13)),
+          ]),
+        ),
+      );
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: AppTheme.secondary.withOpacity(0.08),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppTheme.secondary.withOpacity(0.2))),
+        child: const Row(children: [
+          Icon(Icons.security, color: AppTheme.secondary, size: 14),
+          SizedBox(width: 6),
+          Expanded(child: Text(
+            'Text was extracted on the candidate\'s device — raw PDF is never sent to the server.',
+            style: TextStyle(color: AppTheme.secondary, fontSize: 11, height: 1.4))),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceVariant,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFF2A2A3E))),
+        child: SelectableText(
+          text,
+          style: const TextStyle(
+            color: AppTheme.onSurface, fontSize: 13, height: 1.6,
+            fontFamily: 'monospace'),
+        ),
+      ),
+    ]);
+  }
+}
+
