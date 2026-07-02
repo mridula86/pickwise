@@ -65,10 +65,29 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> candidateLogin(String email) async {
+  Future<bool> candidateLogin(String email, String password) async {
     _loading = true; _error = null; notifyListeners();
     try {
-      final profile = await ApiService.candidateLogin(email);
+      final profile = await ApiService.candidateLogin(email, password);
+      _candidateProfile = profile;
+      await ApiService.saveCandidateProfile(jsonEncode(profile.toJson()));
+      _loading = false; notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      _error = e.message; _loading = false; notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> candidateRegister({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    _loading = true; _error = null; notifyListeners();
+    try {
+      final profile = await ApiService.candidateRegister(
+        name: name, email: email, password: password);
       _candidateProfile = profile;
       await ApiService.saveCandidateProfile(jsonEncode(profile.toJson()));
       _loading = false; notifyListeners();

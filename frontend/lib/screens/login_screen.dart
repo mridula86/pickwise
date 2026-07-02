@@ -5,7 +5,7 @@ import '../services/api_service.dart';
 import '../services/auth_provider.dart';
 import '../theme/app_theme.dart';
 import 'dashboard_screen.dart';
-import 'candidate_home_screen.dart';
+import 'candidate_login_screen.dart';
 
 // Public email domains that are not valid work emails for HR registration.
 const _publicDomains = {
@@ -100,7 +100,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
                   onPressed: () => Navigator.pushReplacement(context,
-                    MaterialPageRoute(builder: (_) => const CandidateHomeScreen())),
+                    MaterialPageRoute(builder: (_) => const CandidateLoginScreen())),
                   icon: const Icon(Icons.arrow_back_ios_rounded, size: 13),
                   label: const Text('Back to Candidate Portal',
                     style: TextStyle(fontSize: 12)),

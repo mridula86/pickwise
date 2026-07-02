@@ -282,11 +282,24 @@ class ApiService {
 
   // ─── Public / Candidate Portal ───────────────────────────────────────────────
 
-  static Future<CandidateProfile> candidateLogin(String email) async {
+  static Future<CandidateProfile> candidateLogin(String email, String password) async {
     final res = await http.post(
       Uri.parse('$baseUrl/public/candidate-login'),
       headers: await _headers(auth: false),
-      body: jsonEncode({'email': email}),
+      body: jsonEncode({'email': email, 'password': password}),
+    );
+    return CandidateProfile.fromJson(_parseResponse(res));
+  }
+
+  static Future<CandidateProfile> candidateRegister({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/public/candidate-register'),
+      headers: await _headers(auth: false),
+      body: jsonEncode({'name': name, 'email': email, 'password': password}),
     );
     return CandidateProfile.fromJson(_parseResponse(res));
   }

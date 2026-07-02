@@ -8,29 +8,59 @@ import 'candidate_home_screen.dart';
 import 'login_screen.dart';
 
 class CandidateLoginScreen extends StatefulWidget {
-  const CandidateLoginScreen({super.key});
+  final bool initialSignUp;
+  const CandidateLoginScreen({super.key, this.initialSignUp = false});
 
   @override
   State<CandidateLoginScreen> createState() => _CandidateLoginScreenState();
 }
 
 class _CandidateLoginScreenState extends State<CandidateLoginScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  late bool _isLogin;
+  final _formKey    = GlobalKey<FormState>();
+  final _name       = TextEditingController();
+  final _email      = TextEditingController();
+  final _password   = TextEditingController();
+  bool _obscure = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _isLogin = !widget.initialSignUp;
+  }
 
   @override
   void dispose() {
+    _name.dispose();
     _email.dispose();
+    _password.dispose();
     super.dispose();
+  }
+
+  void _switchTab(bool toLogin) {
+    if (_isLogin == toLogin) return;
+    _formKey.currentState?.reset();
+    setState(() => _isLogin = toLogin);
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final auth = context.read<AuthProvider>();
-    final ok = await auth.candidateLogin(_email.text.trim());
+
+    final bool ok;
+    if (_isLogin) {
+      ok = await auth.candidateLogin(_email.text.trim(), _password.text);
+    } else {
+      ok = await auth.candidateRegister(
+        name: _name.text.trim(),
+        email: _email.text.trim(),
+        password: _password.text,
+      );
+    }
+
     if (ok && mounted) {
       Navigator.pushReplacement(context,
-        MaterialPageRoute(builder: (_) => const CandidateHomeScreen()));
+          MaterialPageRoute(builder: (_) => const CandidateHomeScreen()));
     }
   }
 
@@ -41,63 +71,94 @@ class _CandidateLoginScreenState extends State<CandidateLoginScreen> {
     return Scaffold(
       body: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 430),
-            child: Column(
-              children: [
-                // Logo
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [AppTheme.primary, AppTheme.secondary],
-                    ),
+            child: Column(children: [
+
+              // ── Logo ──────────────────────────────────────────────────────
+              Container(
+                padding: const EdgeInsets.all(22),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: [AppTheme.primary, AppTheme.secondary],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-                  child: const Icon(
-                    Icons.psychology_rounded,
-                    color: Colors.white,
-                    size: 42,
-                  ),
-                ).animate().scale(),
-
-                const SizedBox(height: 16),
-
-                const Text('PickWise',
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800,
-                    color: AppTheme.onSurface)),
-
-                const SizedBox(height: 8),
-
-                Text(
-                  'Candidate Portal',
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w600, color: AppTheme.primary),
                 ),
+                child: const Icon(Icons.psychology_rounded,
+                    color: Colors.white, size: 44),
+              ).animate().scale(duration: 600.ms, curve: Curves.elasticOut),
 
-                const SizedBox(height: 8),
+              const SizedBox(height: 20),
 
-                const Text(
-                  'Enter the email address you applied with to access\nyour applications and job listings.',
-                  style: TextStyle(color: AppTheme.muted, fontSize: 13, height: 1.5),
-                  textAlign: TextAlign.center,
+              ShaderMask(
+                shaderCallback: (r) => const LinearGradient(
+                  colors: [AppTheme.primary, AppTheme.secondary],
+                ).createShader(r),
+                child: const Text('PickWise',
+                    style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white)),
+              ).animate().fadeIn(delay: 150.ms),
+
+              const SizedBox(height: 4),
+
+              const Text('Candidate Portal',
+                  style: TextStyle(color: AppTheme.muted, fontSize: 13))
+                  .animate().fadeIn(delay: 220.ms),
+
+              const SizedBox(height: 32),
+
+              // ── Tab toggle ────────────────────────────────────────────────
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: AppTheme.surface,
+                  borderRadius: BorderRadius.circular(14),
                 ),
+                child: Row(children: [
+                  _Tab(label: 'Sign In',  active: _isLogin,  onTap: () => _switchTab(true)),
+                  _Tab(label: 'Sign Up',  active: !_isLogin, onTap: () => _switchTab(false)),
+                ]),
+              ).animate().fadeIn(delay: 300.ms),
 
-                const SizedBox(height: 32),
+              const SizedBox(height: 28),
 
-                Form(
+              // ── Form ──────────────────────────────────────────────────────
+              AnimatedSize(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+                child: Form(
                   key: _formKey,
                   child: Column(children: [
+
+                    if (!_isLogin) ...[
+                      TextFormField(
+                        controller: _name,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          labelText: 'Full Name',
+                          prefixIcon: Icon(Icons.person_outline),
+                        ),
+                        validator: (v) =>
+                            v == null || v.trim().isEmpty ? 'Required' : null,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+
                     TextFormField(
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Email Address',
-                        prefixIcon: Icon(Icons.email_outlined),
-                        helperText: 'Use the email you applied with',
+                        prefixIcon: const Icon(Icons.email_outlined),
+                        helperText: _isLogin
+                            ? 'Use the email you applied with'
+                            : null,
                       ),
-                      onFieldSubmitted: (_) => auth.loading ? null : _submit(),
                       validator: (v) {
                         if (v == null ||
                             !RegExp(r'^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$')
@@ -108,63 +169,159 @@ class _CandidateLoginScreenState extends State<CandidateLoginScreen> {
                       },
                     ),
 
-                    if (auth.error != null) ...[
-                      const SizedBox(height: 16),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppTheme.accent.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: AppTheme.accent.withOpacity(0.4)),
+                    const SizedBox(height: 16),
+
+                    TextFormField(
+                      controller: _password,
+                      obscureText: _obscure,
+                      decoration: InputDecoration(
+                        labelText: _isLogin ? 'Password' : 'Create Password',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        helperText: _isLogin ? null : 'Minimum 8 characters',
+                        suffixIcon: IconButton(
+                          icon: Icon(_obscure
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined),
+                          onPressed: () =>
+                              setState(() => _obscure = !_obscure),
                         ),
-                        child: Row(children: [
-                          const Icon(Icons.error_outline,
-                            color: AppTheme.accent, size: 18),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text(auth.error!,
-                            style: const TextStyle(
-                              color: AppTheme.accent, fontSize: 13))),
-                        ]),
                       ),
-                    ],
-
-                    const SizedBox(height: 24),
-
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: auth.loading ? null : _submit,
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14)),
-                        child: auth.loading
-                          ? const SizedBox(width: 20, height: 20,
-                              child: CircularProgressIndicator(
-                                color: Colors.white, strokeWidth: 2))
-                          : const Text('Sign In',
-                              style: TextStyle(fontSize: 15,
-                                fontWeight: FontWeight.w600)),
-                      ),
+                      validator: (v) => (v == null || v.length < 8)
+                          ? 'Minimum 8 characters'
+                          : null,
                     ),
                   ]),
                 ),
+              ).animate().fadeIn(delay: 380.ms),
 
-                const SizedBox(height: 32),
+              // ── Error ─────────────────────────────────────────────────────
+              if (auth.error != null) ...[
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.accent.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                        color: AppTheme.accent.withOpacity(0.4)),
+                  ),
+                  child: Row(children: [
+                    const Icon(Icons.error_outline,
+                        color: AppTheme.accent, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(auth.error!,
+                        style: const TextStyle(
+                            color: AppTheme.accent, fontSize: 13))),
+                  ]),
+                ).animate().shakeX(hz: 4, amount: 4),
+              ],
 
-                const Divider(color: Color(0xFF2A2A3E)),
+              const SizedBox(height: 24),
 
-                const SizedBox(height: 20),
+              // ── Primary action ────────────────────────────────────────────
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton(
+                  onPressed: auth.loading ? null : _submit,
+                  style: ElevatedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: auth.loading
+                      ? const SizedBox(
+                          width: 22, height: 22,
+                          child: CircularProgressIndicator(
+                              color: Colors.white, strokeWidth: 2))
+                      : Text(
+                          _isLogin ? 'Sign In' : 'Create Account',
+                          style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600)),
+                ),
+              ).animate().fadeIn(delay: 460.ms),
 
-                TextButton.icon(
-                  icon: const Icon(Icons.lock_outline, size: 14),
-                  label: const Text('HR Login'),
-                  onPressed: () => Navigator.pushReplacement(context,
-                    MaterialPageRoute(builder: (_) => const LoginScreen())),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.muted,
-                    textStyle: const TextStyle(fontSize: 12),
+              const SizedBox(height: 16),
+
+              // ── Switch mode hint ──────────────────────────────────────────
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(
+                  _isLogin
+                      ? "Don't have an account? "
+                      : 'Already have an account? ',
+                  style: const TextStyle(
+                      color: AppTheme.muted, fontSize: 13),
+                ),
+                GestureDetector(
+                  onTap: () => _switchTab(!_isLogin),
+                  child: Text(
+                    _isLogin ? 'Sign Up' : 'Sign In',
+                    style: const TextStyle(
+                        color: AppTheme.primary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600),
                   ),
                 ),
-              ],
+              ]).animate().fadeIn(delay: 520.ms),
+
+              const SizedBox(height: 32),
+
+              // ── Divider ───────────────────────────────────────────────────
+              const Divider(color: Color(0xFF2A2A3E)),
+
+              const SizedBox(height: 20),
+
+              // ── HR login link ─────────────────────────────────────────────
+              TextButton.icon(
+                icon: const Icon(Icons.lock_outline, size: 14),
+                label: const Text('HR Login'),
+                onPressed: () => Navigator.pushReplacement(context,
+                    MaterialPageRoute(
+                        builder: (_) => const LoginScreen())),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppTheme.muted,
+                  textStyle: const TextStyle(fontSize: 12),
+                ),
+              ).animate().fadeIn(delay: 600.ms),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Tab extends StatelessWidget {
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _Tab({required this.label, required this.active, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeInOut,
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          decoration: BoxDecoration(
+            gradient: active
+                ? const LinearGradient(
+                    colors: [AppTheme.primary, AppTheme.secondary])
+                : null,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+              color: active ? Colors.white : AppTheme.muted,
             ),
           ),
         ),
