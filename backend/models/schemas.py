@@ -282,12 +282,19 @@ class TechScreeningOut(BaseModel):
 
 class CandidateLoginRequest(BaseModel):
     email: EmailStr
+    password: str
+
+
+class CandidateRegisterRequest(BaseModel):
+    name: str
+    email: EmailStr
+    password: str
 
 
 class CandidateProfileOut(BaseModel):
     candidate_id: str
-    application_id: str
+    application_id: Optional[str] = None
     name: str
     email: str
-    job_title: str
-    status: str
+    job_title: Optional[str] = None
+    status: Optional[str] = None

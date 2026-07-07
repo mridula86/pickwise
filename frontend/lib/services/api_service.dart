@@ -16,6 +16,10 @@ class ApiService {
   static const String baseUrl = 'http://localhost:8000';
   static const _storage = FlutterSecureStorage();
   static const _tokenKey = 'pickwise_auth_token';
+  static const _timeout = Duration(seconds: 15);
+
+  static Never _onTimeout() =>
+      throw ApiException(408, 'Could not reach the server. Check your connection and try again.');
 
   // ─── Auth Token ─────────────────────────────────────────────────────────────
 
@@ -70,7 +74,7 @@ class ApiService {
       Uri.parse('$baseUrl/auth/login'),
       headers: await _headers(auth: false),
       body: jsonEncode({'email': email, 'password': password}),
-    );
+    ).timeout(_timeout, onTimeout: _onTimeout);
     final data = _parseResponse(res);
     final token = data['access_token'] as String;
     await setToken(token);
@@ -88,7 +92,7 @@ class ApiService {
         'email': email, 'password': password,
         'company_name': companyName, 'full_name': fullName,
       }),
-    );
+    ).timeout(_timeout, onTimeout: _onTimeout);
     return User.fromJson(_parseResponse(res));
   }
 
@@ -109,7 +113,7 @@ class ApiService {
     final res = await http.get(
       Uri.parse('$baseUrl/auth/me'),
       headers: await _headers(),
-    );
+    ).timeout(_timeout, onTimeout: _onTimeout);
     return User.fromJson(_parseResponse(res));
   }
 
@@ -287,7 +291,7 @@ class ApiService {
       Uri.parse('$baseUrl/public/candidate-login'),
       headers: await _headers(auth: false),
       body: jsonEncode({'email': email, 'password': password}),
-    );
+    ).timeout(_timeout, onTimeout: _onTimeout);
     return CandidateProfile.fromJson(_parseResponse(res));
   }
 
@@ -300,7 +304,7 @@ class ApiService {
       Uri.parse('$baseUrl/public/candidate-register'),
       headers: await _headers(auth: false),
       body: jsonEncode({'name': name, 'email': email, 'password': password}),
-    );
+    ).timeout(_timeout, onTimeout: _onTimeout);
     return CandidateProfile.fromJson(_parseResponse(res));
   }
 

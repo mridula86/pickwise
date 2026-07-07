@@ -14,10 +14,14 @@ DB_PATH = Path(settings.storage_dir) / "db.json"
 
 def _load() -> Dict[str, Any]:
     if not DB_PATH.exists():
-        return {"users": {}, "jobs": {}, "candidates": {}, "analyses": {}, "encrypted_files": {}, "applications": {}}
+        return {
+            "users": {}, "jobs": {}, "candidates": {}, "analyses": {},
+            "encrypted_files": {}, "applications": {}, "candidate_accounts": {},
+        }
     with open(DB_PATH, "r") as f:
         data = json.load(f)
     data.setdefault("applications", {})
+    data.setdefault("candidate_accounts", {})
     return data
 
 
@@ -304,3 +308,28 @@ def get_applications_by_email(email: str) -> List[Dict]:
         a for a in db["applications"].values()
         if a.get("candidate_email", "").lower() == email.lower()
     ]
+
+
+# --- Candidate Accounts ---
+
+def create_candidate_account(name: str, email: str, hashed_password: str) -> Optional[Dict]:
+    db = _load()
+    if any(a["email"].lower() == email.lower() for a in db["candidate_accounts"].values()):
+        return None
+    account_id = str(uuid.uuid4())
+    account = {
+        "id": account_id, "name": name, "email": email,
+        "hashed_password": hashed_password,
+        "created_at": datetime.utcnow().isoformat(),
+    }
+    db["candidate_accounts"][account_id] = account
+    _save(db)
+    return account
+
+
+def get_candidate_account_by_email(email: str) -> Optional[Dict]:
+    db = _load()
+    return next(
+        (a for a in db["candidate_accounts"].values() if a["email"].lower() == email.lower()),
+        None,
+    )

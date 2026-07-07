@@ -14,7 +14,7 @@ class PdfExtractionService {
       final extractor = PdfTextExtractor(document);
       final text = extractor.extractText();
       document.dispose();
-      return text.trim();
+      return _normalize(text.trim());
     } catch (e) {
       throw Exception('Failed to extract text from PDF: $e');
     }
@@ -28,12 +28,59 @@ class PdfExtractionService {
       final pages = <String>[];
       for (int i = 0; i < document.pages.count; i++) {
         final pageText = extractor.extractText(startPageIndex: i, endPageIndex: i);
-        pages.add(pageText.trim());
+        pages.add(_normalize(pageText.trim()));
       }
       document.dispose();
       return pages;
     } catch (e) {
       throw Exception('Failed to extract pages from PDF: $e');
+    }
+  }
+
+  /// Some PDFs (often resume templates from web/design tools with subset
+  /// embedded fonts) trip up the extractor's line-break heuristic so it
+  /// emits a newline after *every* character — including a blank line for
+  /// each space. Detect that signature and collapse it back into normal
+  /// words/sentences.
+  static String _normalize(String text) {
+    if (text.isEmpty) return text;
+    final lines = text.split('\n');
+    final nonBlank = lines.where((l) => l.trim().isNotEmpty).toList();
+    if (nonBlank.length < 10) return text;
+
+    final singleCharCount =
+        nonBlank.where((l) => l.trim().length == 1).length;
+    if (singleCharCount / nonBlank.length < 0.6) return text;
+
+    final buffer = StringBuffer();
+    for (final line in lines) {
+      if (line.trim().isEmpty) {
+        buffer.write(' ');
+      } else {
+        buffer.write(line.trim());
+      }
+    }
+    return buffer.toString().replaceAll(RegExp(r' {2,}'), ' ').trim();
+  }
+
+  /// Extract text, page count, and candidate info in a single pass.
+  /// Designed to be run via `compute()` so the heavy PDF parsing happens on
+  /// a background isolate instead of blocking the UI thread.
+  static Map<String, dynamic> extractAll(Uint8List pdfBytes) {
+    final document = PdfDocument(inputBytes: pdfBytes);
+    try {
+      final extractor = PdfTextExtractor(document);
+      final text = _normalize(extractor.extractText().trim());
+      final info = extractCandidateInfo(text);
+      return {
+        'text': text,
+        'pageCount': document.pages.count,
+        'name': info['name'],
+        'email': info['email'],
+        'phone': info['phone'],
+      };
+    } finally {
+      document.dispose();
     }
   }
 

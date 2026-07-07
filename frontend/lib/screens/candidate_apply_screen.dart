@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:file_picker/file_picker.dart';
@@ -51,7 +52,7 @@ class _CandidateApplyScreenState extends State<CandidateApplyScreen> {
   List<TechScreeningQuestion>? _techQuestions;
   bool _loadingQuestions = false;
   String? _questionsError;
-  List<int?> _selectedAnswers = List.filled(12, null);
+  final List<int?> _selectedAnswers = List.filled(12, null);
   bool _techScoreRevealed = false;
   int _techScore = 0;
 
@@ -165,10 +166,10 @@ class _CandidateApplyScreenState extends State<CandidateApplyScreen> {
       }
       final file = result.files.first;
       final bytes = file.bytes ?? Uint8List(0);
-      final text = PdfExtractionService.extractText(bytes);
+      final data = await compute(PdfExtractionService.extractAll, bytes);
       setState(() {
         _resumeFileName = file.name;
-        _extractedText = text;
+        _extractedText = data['text'] as String;
         _extracting = false;
         _resumeError = null;
       });

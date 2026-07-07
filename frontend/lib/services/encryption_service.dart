@@ -61,6 +61,19 @@ class EncryptionService {
     };
   }
 
+  /// Encrypt bytes and compute their SHA-256 hash in one call.
+  /// Takes a `(plaintext, key)` record so it can be run via `compute()` —
+  /// AES-256-GCM in pure Dart plus hashing is CPU-heavy enough on larger
+  /// files to freeze the UI thread if run inline.
+  static Map<String, String> encryptAndHash((Uint8List, Uint8List) args) {
+    final (plaintext, key) = args;
+    final encrypted = encryptBytes(plaintext, key);
+    return {
+      ...encrypted,
+      'hash': sha256Hash(base64Decode(encrypted['ciphertext']!)),
+    };
+  }
+
   /// Decrypt bytes using AES-256-GCM
   static Uint8List decryptBytes(
       String ciphertextB64, String ivB64, Uint8List key) {

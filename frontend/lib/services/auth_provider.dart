@@ -39,6 +39,10 @@ class AuthProvider extends ChangeNotifier {
     } on ApiException catch (e) {
       _error = e.message; _loading = false; notifyListeners();
       return false;
+    } catch (_) {
+      _error = 'Could not reach the server. Please try again.';
+      _loading = false; notifyListeners();
+      return false;
     }
   }
 
@@ -55,6 +59,10 @@ class AuthProvider extends ChangeNotifier {
       return await login(email, password);
     } on ApiException catch (e) {
       _error = e.message; _loading = false; notifyListeners();
+      return false;
+    } catch (_) {
+      _error = 'Could not reach the server. Please try again.';
+      _loading = false; notifyListeners();
       return false;
     }
   }
@@ -76,6 +84,10 @@ class AuthProvider extends ChangeNotifier {
     } on ApiException catch (e) {
       _error = e.message; _loading = false; notifyListeners();
       return false;
+    } catch (_) {
+      _error = 'Could not reach the server. Please try again.';
+      _loading = false; notifyListeners();
+      return false;
     }
   }
 
@@ -94,6 +106,10 @@ class AuthProvider extends ChangeNotifier {
       return true;
     } on ApiException catch (e) {
       _error = e.message; _loading = false; notifyListeners();
+      return false;
+    } catch (_) {
+      _error = 'Could not reach the server. Please try again.';
+      _loading = false; notifyListeners();
       return false;
     }
   }

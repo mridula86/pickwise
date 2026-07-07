@@ -322,20 +322,26 @@ Return ONLY a JSON array of exactly 12 objects, no extra text:
 # ─── Job Field Suggester ─────────────────────────────────────────────────────
 
 def suggest_job_fields(title: str, level: str, responsibilities: list) -> dict:
-    """Infer department and growth trajectory from job title + metadata."""
+    """Infer department, growth trajectory, responsibilities, and required skills from job title + metadata."""
     resp_text = '; '.join(responsibilities[:5]) if responsibilities else 'Not specified'
-    prompt = f"""Given this job role, return the most appropriate department name and a concise growth trajectory.
+    prompt = f"""Given this job role, suggest the most appropriate department, a concise growth
+trajectory, key responsibilities, and required skills for a job posting.
 
 ROLE TITLE: {title}
 EXPERIENCE LEVEL: {level}
-RESPONSIBILITIES: {resp_text}
+RESPONSIBILITIES ALREADY LISTED (do not repeat these, suggest new ones instead): {resp_text}
 
 Return JSON:
 {{
   "department": "<concise department name, e.g. Engineering, Product, Design, Marketing, Sales, Finance, HR, Operations, Data, DevOps>",
-  "growth_trajectory": "<1-2 sentence description of where this role leads career-wise, what the next step is>"
-}}"""
-    text = _call(JD_SYSTEM, prompt, max_tokens=300)
+  "growth_trajectory": "<1-2 sentence description of where this role leads career-wise, what the next step is>",
+  "responsibilities": ["<resp 1>", "<resp 2>", "... 5-8 concise, role- and level-appropriate responsibilities>"],
+  "required_skills": [
+    {{"skill": "<skill>", "importance": "required|preferred|bonus", "min_years": <number or null>}}
+  ]
+}}
+Include 6-10 entries in required_skills, ordered by importance."""
+    text = _call(JD_SYSTEM, prompt, max_tokens=900)
     return _parse_json(text)
 
 

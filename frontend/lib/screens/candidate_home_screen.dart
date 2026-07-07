@@ -163,6 +163,107 @@ class _CandidateHomeScreenState extends State<CandidateHomeScreen> {
     );
   }
 
+  void _showCandidateProfile(BuildContext context, AuthProvider auth) {
+    final profile = auth.candidateProfile!;
+    final hasApplication = profile.jobTitle.isNotEmpty;
+    showDialog(
+      context: context,
+      builder: (_) => Dialog(
+        backgroundColor: AppTheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            CircleAvatar(
+              radius: 36,
+              backgroundColor: AppTheme.primary.withOpacity(0.15),
+              child: Text(
+                profile.name.isNotEmpty ? profile.name[0].toUpperCase() : '?',
+                style: const TextStyle(color: AppTheme.primary,
+                  fontSize: 30, fontWeight: FontWeight.w800),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(profile.name,
+              style: const TextStyle(fontWeight: FontWeight.w700,
+                fontSize: 18, color: AppTheme.onSurface)),
+            const SizedBox(height: 4),
+            Text(profile.email,
+              style: const TextStyle(color: AppTheme.muted, fontSize: 13)),
+            const SizedBox(height: 10),
+            if (hasApplication) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppTheme.primary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppTheme.primary.withOpacity(0.3)),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.work_outline_rounded,
+                    size: 13, color: AppTheme.primary),
+                  const SizedBox(width: 6),
+                  Text(profile.jobTitle,
+                    style: const TextStyle(color: AppTheme.primary,
+                      fontSize: 12, fontWeight: FontWeight.w600)),
+                ]),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppTheme.secondary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppTheme.secondary.withOpacity(0.3)),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.timeline_rounded,
+                    size: 13, color: AppTheme.secondary),
+                  const SizedBox(width: 6),
+                  Text(
+                    profile.status
+                      .split('_').map((w) => w.isEmpty ? w :
+                        '${w[0].toUpperCase()}${w.substring(1)}').join(' '),
+                    style: const TextStyle(color: AppTheme.secondary,
+                      fontSize: 12, fontWeight: FontWeight.w600)),
+                ]),
+              ),
+            ] else
+              const Text('You haven\'t applied to a role yet.',
+                style: TextStyle(color: AppTheme.muted, fontSize: 12)),
+            const SizedBox(height: 24),
+            const Divider(color: Color(0xFF2A2A3E)),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.pop(context);
+                  auth.candidateLogout();
+                },
+                icon: const Icon(Icons.logout_rounded, size: 16),
+                label: const Text('Logout'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.accent,
+                  side: BorderSide(color: AppTheme.accent.withOpacity(0.5)),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Close',
+                style: TextStyle(color: AppTheme.muted, fontSize: 13)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
@@ -203,7 +304,7 @@ class _CandidateHomeScreenState extends State<CandidateHomeScreen> {
                   style: TextStyle(color: AppTheme.muted, fontSize: 13)),
               ),
               const SizedBox(width: 4),
-              // HR login / HR account
+              // HR login/account, or candidate profile/logout
               Consumer<AuthProvider>(
                 builder: (context, auth, _) {
                   if (auth.isLoggedIn) {
@@ -236,6 +337,55 @@ class _CandidateHomeScreenState extends State<CandidateHomeScreen> {
                         const SizedBox(width: 8),
                         OutlinedButton.icon(
                           onPressed: () => auth.logout(),
+                          icon: const Icon(Icons.logout_rounded, size: 14),
+                          label: const Text('Logout',
+                            style: TextStyle(fontSize: 13)),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppTheme.accent,
+                            side: BorderSide(
+                              color: AppTheme.accent.withOpacity(0.5)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20)),
+                          ),
+                        ),
+                      ]),
+                    );
+                  }
+                  if (auth.isCandidateLoggedIn) {
+                    final profile = auth.candidateProfile!;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        OutlinedButton.icon(
+                          onPressed: () => _showCandidateProfile(context, auth),
+                          icon: CircleAvatar(
+                            radius: 10,
+                            backgroundColor: AppTheme.primary.withOpacity(0.2),
+                            child: Text(
+                              profile.name.isNotEmpty
+                                ? profile.name[0].toUpperCase() : '?',
+                              style: const TextStyle(color: AppTheme.primary,
+                                fontSize: 10, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          label: Text(
+                            profile.name.isNotEmpty
+                              ? profile.name.split(' ').first : 'Profile',
+                            style: const TextStyle(fontSize: 13)),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppTheme.onSurface,
+                            side: const BorderSide(color: Color(0xFF3A3A5C)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20)),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          onPressed: () => auth.candidateLogout(),
                           icon: const Icon(Icons.logout_rounded, size: 14),
                           label: const Text('Logout',
                             style: TextStyle(fontSize: 13)),

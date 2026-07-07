@@ -1,6 +1,6 @@
-﻿import 'dart:convert';
-import 'dart:typed_data';
+﻿import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../models/models.dart';
@@ -75,23 +75,22 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
     });
 
     try {
-      final text = PdfExtractionService.extractText(file.bytes!);
-      _pagesFound = PdfExtractionService.getPageCount(file.bytes!);
-      final info = PdfExtractionService.extractCandidateInfo(text);
+      final data = await compute(PdfExtractionService.extractAll, file.bytes!);
 
       setState(() {
-        _extractedText = text;
+        _extractedText = data['text'] as String;
+        _pagesFound = data['pageCount'] as int;
         _autoExtracting = false;
-        if (info['name'] != null) {
-          _nameCtrl.text = info['name']!;
+        if (data['name'] != null) {
+          _nameCtrl.text = data['name'] as String;
           _nameAutoFilled = true;
         }
-        if (info['email'] != null) {
-          _emailCtrl.text = info['email']!;
+        if (data['email'] != null) {
+          _emailCtrl.text = data['email'] as String;
           _emailAutoFilled = true;
         }
-        if (info['phone'] != null && _phoneCtrl.text.isEmpty) {
-          _phoneCtrl.text = info['phone']!;
+        if (data['phone'] != null && _phoneCtrl.text.isEmpty) {
+          _phoneCtrl.text = data['phone'] as String;
         }
       });
     } catch (_) {
@@ -114,8 +113,9 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
     try {
       // Reuse pre-extracted text from file pick if available
       if (_extractedText == null) {
-        _pagesFound = PdfExtractionService.getPageCount(_fileBytes!);
-        _extractedText = PdfExtractionService.extractText(_fileBytes!);
+        final data = await compute(PdfExtractionService.extractAll, _fileBytes!);
+        _pagesFound = data['pageCount'] as int;
+        _extractedText = data['text'] as String;
       }
 
       if (_extractedText == null || _extractedText!.trim().length < 100) {
@@ -132,7 +132,8 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
       });
 
       final sessionKey = EncryptionService.generateKey();
-      final encrypted = EncryptionService.encryptBytes(_fileBytes!, sessionKey);
+      final encrypted = await compute(
+          EncryptionService.encryptAndHash, (_fileBytes!, sessionKey));
 
       setState(() {
         _step = UploadStep.uploading;
@@ -145,8 +146,7 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
         phone: _phoneCtrl.text.trim().isNotEmpty ? _phoneCtrl.text.trim() : null,
         jobId: widget.job.id,
         extractedText: _extractedText!,
-        encryptedPdfHash: EncryptionService.sha256Hash(
-            base64Decode(encrypted['ciphertext']!)),
+        encryptedPdfHash: encrypted['hash']!,
       );
 
       setState(() => _progressMessage = 'Storing encrypted PDF archive...');
