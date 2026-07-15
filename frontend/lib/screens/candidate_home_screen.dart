@@ -38,14 +38,17 @@ class _CandidateHomeScreenState extends State<CandidateHomeScreen> {
 
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
+    CompanyInfo? company;
     try {
-      final results = await Future.wait([
-        ApiService.getPublicJobs(),
-        ApiService.getCompanyInfo(),
-      ]);
+      company = await ApiService.getCompanyInfo();
+    } catch (_) {
+      // Non-critical: the hero banner just falls back to a generic message.
+    }
+    try {
+      final jobs = await ApiService.getPublicJobs();
       setState(() {
-        _jobs = results[0] as List<Job>;
-        _company = results[1] as CompanyInfo;
+        _jobs = jobs;
+        _company = company;
         _loading = false;
       });
     } catch (_) {
@@ -80,7 +83,7 @@ class _CandidateHomeScreenState extends State<CandidateHomeScreen> {
               radius: 36,
               backgroundColor: AppTheme.primary.withOpacity(0.15),
               child: Text(
-                user.fullName[0].toUpperCase(),
+                user.fullName.isNotEmpty ? user.fullName[0].toUpperCase() : '?',
                 style: const TextStyle(color: AppTheme.primary,
                   fontSize: 30, fontWeight: FontWeight.w800),
               ),
@@ -318,12 +321,12 @@ class _CandidateHomeScreenState extends State<CandidateHomeScreen> {
                             radius: 10,
                             backgroundColor: AppTheme.primary.withOpacity(0.2),
                             child: Text(
-                              user.fullName[0].toUpperCase(),
+                              user.fullName.isNotEmpty ? user.fullName[0].toUpperCase() : '?',
                               style: const TextStyle(color: AppTheme.primary,
                                 fontSize: 10, fontWeight: FontWeight.w700),
                             ),
                           ),
-                          label: Text(user.fullName.split(' ').first,
+                          label: Text(user.fullName.isNotEmpty ? user.fullName.split(' ').first : 'Account',
                             style: const TextStyle(fontSize: 13)),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppTheme.onSurface,
@@ -439,7 +442,8 @@ class _CandidateHomeScreenState extends State<CandidateHomeScreen> {
           SliverToBoxAdapter(child: Padding(
             key: _jobsKey,
             padding: EdgeInsets.symmetric(
-              horizontal: isWide ? (width - 960) / 2 : 20, vertical: 48),
+              horizontal: isWide ? ((width - 960) / 2).clamp(0.0, double.infinity) : 20,
+              vertical: 48),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Container(width: 4, height: 28,
@@ -464,8 +468,14 @@ class _CandidateHomeScreenState extends State<CandidateHomeScreen> {
                 child: Padding(padding: EdgeInsets.all(40),
                   child: CircularProgressIndicator(color: AppTheme.primary, strokeWidth: 2)))
               else if (_error != null) _ErrorBanner(message: _error!, onRetry: _load)
-              else if (_jobs.isEmpty) _EmptyJobs()
-              else _JobsGrid(jobs: _jobs, onApply: _applyToJob, isWide: isWide),
+              else if (_jobs.isEmpty) const _EmptyJobs()
+              else Consumer<AuthProvider>(
+                builder: (context, auth, _) => _JobsGrid(
+                  jobs: _jobs, onApply: _applyToJob, isWide: isWide,
+                  alreadyApplied: auth.isCandidateLoggedIn &&
+                    (auth.candidateProfile?.jobTitle.isNotEmpty ?? false),
+                ),
+              ),
             ]),
           )),
 
@@ -632,7 +642,8 @@ class _CompanyValuesSection extends StatelessWidget {
     return Container(
       color: AppTheme.surface,
       padding: EdgeInsets.symmetric(
-        horizontal: isWide ? (width - 960) / 2 : 24, vertical: 64),
+        horizontal: isWide ? ((width - 960) / 2).clamp(0.0, double.infinity) : 24,
+        vertical: 64),
       child: Column(children: [
         Text('Why you\'ll love it here',
           style: Theme.of(context).textTheme.displayMedium?.copyWith(
@@ -710,15 +721,17 @@ class _JobsGrid extends StatelessWidget {
   final List<Job> jobs;
   final void Function(Job) onApply;
   final bool isWide;
+  final bool alreadyApplied;
 
-  const _JobsGrid({required this.jobs, required this.onApply, required this.isWide});
+  const _JobsGrid({required this.jobs, required this.onApply, required this.isWide,
+    this.alreadyApplied = false});
 
   @override
   Widget build(BuildContext context) {
     return Wrap(spacing: 16, runSpacing: 16,
       children: jobs.asMap().entries.map((e) =>
         _JobCard(job: e.value, onApply: onApply, index: e.key,
-          wide: isWide)).toList());
+          wide: isWide, alreadyApplied: alreadyApplied)).toList());
   }
 }
 
@@ -727,8 +740,9 @@ class _JobCard extends StatefulWidget {
   final void Function(Job) onApply;
   final int index;
   final bool wide;
+  final bool alreadyApplied;
   const _JobCard({required this.job, required this.onApply,
-    required this.index, required this.wide});
+    required this.index, required this.wide, this.alreadyApplied = false});
 
   @override
   State<_JobCard> createState() => _JobCardState();
@@ -846,16 +860,18 @@ class _JobCardState extends State<_JobCard> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () => widget.onApply(job),
+                onPressed: widget.alreadyApplied ? null : () => widget.onApply(job),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primary,
                   foregroundColor: Colors.white,
+                  disabledBackgroundColor: AppTheme.surfaceVariant,
+                  disabledForegroundColor: AppTheme.muted,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10)),
                 ),
-                child: const Text('Apply Now',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                child: Text(widget.alreadyApplied ? 'Already Applied' : 'Apply Now',
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
               ),
             ),
           ]),
@@ -890,7 +906,8 @@ class _WhyJoinSection extends StatelessWidget {
           begin: Alignment.topLeft, end: Alignment.bottomRight),
       ),
       padding: EdgeInsets.symmetric(
-        horizontal: isWide ? (width - 960) / 2 : 24, vertical: 64),
+        horizontal: isWide ? ((width - 960) / 2).clamp(0.0, double.infinity) : 24,
+        vertical: 64),
       child: Column(children: [
         Text('Your application journey',
           style: Theme.of(context).textTheme.displayMedium?.copyWith(
@@ -977,6 +994,8 @@ class _ErrorBanner extends StatelessWidget {
 }
 
 class _EmptyJobs extends StatelessWidget {
+  const _EmptyJobs();
+
   @override
   Widget build(BuildContext context) {
     return Container(
