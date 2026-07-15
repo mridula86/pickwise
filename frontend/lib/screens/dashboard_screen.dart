@@ -166,7 +166,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               PopupMenuItem(
                 onTap: () async {
                   await context.read<AuthProvider>().logout();
-                  if (mounted) {
+                  if (context.mounted) {
                     Navigator.pushReplacement(context,
                     MaterialPageRoute(builder: (_) => const LoginScreen()));
                   }

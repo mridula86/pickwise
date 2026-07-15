@@ -17,11 +17,13 @@ def _load() -> Dict[str, Any]:
         return {
             "users": {}, "jobs": {}, "candidates": {}, "analyses": {},
             "encrypted_files": {}, "applications": {}, "candidate_accounts": {},
+            "next_application_seq": 0,
         }
     with open(DB_PATH, "r") as f:
         data = json.load(f)
     data.setdefault("applications", {})
     data.setdefault("candidate_accounts", {})
+    data.setdefault("next_application_seq", 0)
     return data
 
 
@@ -29,6 +31,22 @@ def _save(data: Dict[str, Any]) -> None:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with open(DB_PATH, "w") as f:
         json.dump(data, f, indent=2, default=str)
+
+
+_STOPWORDS = {"a", "an", "the", "of", "and", "or", "for", "to", "in", "on", "at"}
+
+
+def _role_code(job_title: str) -> str:
+    """Short, human-readable code derived from a job title, e.g. 'Senior Software Engineer' -> 'SSE'."""
+    words = [w for w in job_title.split() if w.lower() not in _STOPWORDS]
+    letters = "".join(w[0] for w in words if w[0].isalnum()).upper()
+    return letters[:4] or "ROLE"
+
+
+def _generate_application_number(job_title: str, db: Dict[str, Any]) -> str:
+    """Short, unique, role-derived reference (e.g. 'SSE-0007'). Mutates db's counter in place."""
+    db["next_application_seq"] += 1
+    return f"{_role_code(job_title)}-{db['next_application_seq']:04d}"
 
 
 # --- Users ---
@@ -116,6 +134,7 @@ def create_candidate(data: Dict, hr_id: str) -> Optional[Dict]:
     candidate_id = str(uuid.uuid4())
     candidate = {
         **data, "id": candidate_id, "hr_id": hr_id,
+        "application_number": _generate_application_number(data.get("job_title", ""), db),
         "ats_status": "pending", "ats_score": None, "ats_summary": None,
         "analysis_complete": False, "created_at": datetime.utcnow().isoformat()
     }
@@ -214,6 +233,7 @@ def create_application(job_id: str, app_data: Dict) -> Optional[Dict]:
         return None
     app_id = str(uuid.uuid4())
     candidate_id = str(uuid.uuid4())
+    application_number = _generate_application_number(job["title"], db)
     candidate = {
         "id": candidate_id, "hr_id": job["hr_id"],
         "name": app_data["candidate_name"], "email": app_data["candidate_email"],
@@ -223,6 +243,7 @@ def create_application(job_id: str, app_data: Dict) -> Optional[Dict]:
         "encrypted_pdf_hash": "",
         "ats_status": "pending", "ats_score": None, "ats_summary": None,
         "analysis_complete": False, "application_id": app_id,
+        "application_number": application_number,
         "created_at": datetime.utcnow().isoformat(),
     }
     db["candidates"][candidate_id] = candidate
@@ -232,7 +253,7 @@ def create_application(job_id: str, app_data: Dict) -> Optional[Dict]:
         for t in app_data.get("technical_answers", [])
     ]
     application = {
-        "id": app_id, "candidate_id": candidate_id,
+        "id": app_id, "application_number": application_number, "candidate_id": candidate_id,
         "job_id": job_id, "job_title": job["title"],
         "candidate_name": app_data["candidate_name"],
         "candidate_email": app_data["candidate_email"],

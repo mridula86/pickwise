@@ -1,7 +1,14 @@
 {
   "permissions": {
     "allow": [
-      "PowerShell(& \"c:\\\\Users\\\\subha\\\\OneDrive\\\\Desktop\\\\pickwise\\\\backend\\\\venv\\\\Scripts\\\\python.exe\" -m pip install --prefer-binary -r \"c:\\\\Users\\\\subha\\\\OneDrive\\\\Desktop\\\\pickwise\\\\backend\\\\requirements.txt\" 2>&1)"
+      "PowerShell(& \"c:\\\\Users\\\\subha\\\\OneDrive\\\\Desktop\\\\pickwise\\\\backend\\\\venv\\\\Scripts\\\\python.exe\" -m pip install --prefer-binary -r \"c:\\\\Users\\\\subha\\\\OneDrive\\\\Desktop\\\\pickwise\\\\backend\\\\requirements.txt\" 2>&1)",
+      "Bash(flutter analyze *)",
+      "Bash(pip show *)",
+      "Bash(python -c \"import chromadb; print\\(chromadb.__file__\\)\")",
+      "Bash(\"C:/Users/subha/OneDrive/Desktop/pickwise/backend/venv/Scripts/pip.exe\" install *)",
+      "Bash(timeout 12 ./venv/Scripts/python.exe -c ' *)",
+      "Bash(python -c \"import json_repair; print\\(json_repair.__file__\\)\")",
+      "Bash(python -c \"import posthog; print\\(posthog.__version__\\)\")"
     ]
   }
 }

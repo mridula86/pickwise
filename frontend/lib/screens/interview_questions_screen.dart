@@ -104,7 +104,7 @@ class _InterviewQuestionsScreenState extends State<InterviewQuestionsScreen> {
     return EmptyState(
       icon: Icons.quiz_outlined,
       title: 'No Questions Yet',
-      subtitle: 'Generate personalized interview questions based on this candidate\'s profile',
+      subtitle: _error ?? 'Generate personalized interview questions based on this candidate\'s profile',
       action: _generating
           ? const Column(mainAxisSize: MainAxisSize.min, children: [
               CircularProgressIndicator(color: AppTheme.primary),

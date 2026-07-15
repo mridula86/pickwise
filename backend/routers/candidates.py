@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks
 from fastapi.responses import Response
 from typing import List
 from models.schemas import CandidateUpload, CandidateOut, EncryptedFileUpload
@@ -10,7 +10,10 @@ router = APIRouter(prefix="/candidates", tags=["candidates"])
 
 
 @router.post("", response_model=CandidateOut, status_code=201)
-async def upload_candidate(data: CandidateUpload, user=Depends(get_current_user)):
+async def upload_candidate(
+    data: CandidateUpload, background_tasks: BackgroundTasks,
+    user=Depends(get_current_user),
+):
     """
     Upload candidate with client-extracted text.
     E2EE: The Flutter app extracts text from the PDF locally before sending.
@@ -26,13 +29,15 @@ async def upload_candidate(data: CandidateUpload, user=Depends(get_current_user)
     if candidate is None:
         raise HTTPException(409, "A candidate with this email already exists for this job")
 
-    # Index resume text into ChromaDB for RAG
-    chunks = rag_service.chunk_text(data.extracted_text)
-    rag_service.index_candidate(
+    # Embedding the resume is CPU-bound and can take a while, especially on
+    # the first call after startup — run it after the response is sent so
+    # the client isn't left waiting on it.
+    background_tasks.add_task(
+        rag_service.index_candidate,
         candidate_id=candidate["id"],
         job_id=data.job_id,
-        text_chunks=chunks,
-        metadata={"candidate_name": data.name, "job_title": job["title"]}
+        text_chunks=rag_service.chunk_text(data.extracted_text),
+        metadata={"candidate_name": data.name, "job_title": job["title"]},
     )
 
     return candidate

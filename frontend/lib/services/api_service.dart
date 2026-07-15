@@ -185,7 +185,7 @@ class ApiService {
         'job_id': jobId, 'extracted_text': extractedText,
         'encrypted_pdf_hash': encryptedPdfHash,
       }),
-    );
+    ).timeout(_timeout, onTimeout: _onTimeout);
     return Candidate.fromJson(_parseResponse(res));
   }
 
@@ -204,7 +204,7 @@ class ApiService {
         'encrypted_data': encryptedData,
         'iv': iv, 'auth_tag': authTag, 'key_hint': keyHint,
       }),
-    );
+    ).timeout(_timeout, onTimeout: _onTimeout);
     return _parseResponse(res);
   }
 

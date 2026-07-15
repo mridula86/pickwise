@@ -4,6 +4,7 @@ AI service — all LLM calls go through here (Groq backend).
 import json
 import re
 from typing import Optional
+import json_repair
 from groq import Groq
 from utils.config import settings
 
@@ -44,6 +45,12 @@ def _parse_json(text: str) -> dict:
             return json.loads(match.group())
         except json.JSONDecodeError:
             pass
+    # Models occasionally emit near-JSON (e.g. unescaped quotes inside a
+    # string value breaks strict parsing) — repair it as a last resort
+    # rather than failing the whole analysis.
+    repaired = json_repair.loads(text)
+    if isinstance(repaired, dict) and repaired:
+        return repaired
     raise ValueError(f"Could not parse JSON from response: {text[:200]}")
 
 
@@ -75,8 +82,8 @@ Return JSON with this exact structure:
 {{
   "score": <0-100 float>,
   "passed": <true if score >= 60>,
-  "matched_skills": ["skill1", "skill2"],
-  "missing_skills": ["skill3"],
+  "matched_skills": ["<short skill name only, e.g. 'Angular' — no sentences or explanations>"],
+  "missing_skills": ["<short skill name only, e.g. 'Figma' — no sentences or explanations>"],
   "experience_match": <true/false>,
   "experience_years_detected": <number or null>,
   "summary": "<2-sentence human-readable summary>",

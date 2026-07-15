@@ -2,6 +2,18 @@
 RAG service using ChromaDB for vector storage and retrieval.
 Stores candidate profile embeddings to enable pattern-based analysis.
 """
+import os
+
+# The embedding model is already cached locally after first run. Without
+# this, huggingface_hub does a HEAD request per file to check for updates
+# on every startup — if that network path is unreachable it burns minutes
+# retrying with backoff before falling back to the cache anyway.
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+# Silences a version-mismatch crash in chromadb's telemetry client
+# ("capture() takes 1 positional argument but 3 were given") — harmless
+# but noisy, and we don't want anonymized usage data sent anyway.
+os.environ.setdefault("ANONYMIZED_TELEMETRY", "False")
+
 import chromadb
 from chromadb.utils import embedding_functions
 from typing import Optional, List

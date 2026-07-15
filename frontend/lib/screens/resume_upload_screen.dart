@@ -20,6 +20,12 @@ class ResumeUploadScreen extends StatefulWidget {
   State<ResumeUploadScreen> createState() => _ResumeUploadScreenState();
 }
 
+// On Flutter Web, compute() has no real isolate to hop to and just runs the
+// callback synchronously on the UI thread, so a setState() right before it
+// never gets a chance to paint before the thread blocks. Yielding a frame
+// first lets the browser render the spinner before the freeze.
+Future<void> _yieldFrame() => Future.delayed(const Duration(milliseconds: 50));
+
 class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
   UploadStep _step = UploadStep.select;
   PlatformFile? _file;
@@ -36,7 +42,6 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
   // Progress
   String _progressMessage = '';
   int _pagesFound = 0;
-  Candidate? _uploadedCandidate;
   bool _autoExtracting = false;
   bool _nameAutoFilled = false;
   bool _emailAutoFilled = false;
@@ -73,6 +78,7 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
       _nameAutoFilled = false;
       _emailAutoFilled = false;
     });
+    await _yieldFrame();
 
     try {
       final data = await compute(PdfExtractionService.extractAll, file.bytes!);
@@ -109,6 +115,7 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
       _step = UploadStep.extracting;
       _progressMessage = 'Extracting text locally...';
     });
+    await _yieldFrame();
 
     try {
       // Reuse pre-extracted text from file pick if available
@@ -130,6 +137,7 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
         _step = UploadStep.encrypting;
         _progressMessage = 'Encrypting PDF with AES-256-GCM...';
       });
+      await _yieldFrame();
 
       final sessionKey = EncryptionService.generateKey();
       final encrypted = await compute(
@@ -166,7 +174,6 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
 
       setState(() {
         _step = UploadStep.done;
-        _uploadedCandidate = candidate;
       });
     } catch (e) {
       setState(() {
@@ -494,7 +501,6 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
                   _nameCtrl.clear();
                   _emailCtrl.clear();
                   _phoneCtrl.clear();
-                  _uploadedCandidate = null;
                   _nameAutoFilled = false;
                   _emailAutoFilled = false;
                   _pagesFound = 0;

@@ -547,7 +547,7 @@ class _HeroSection extends StatelessWidget {
 
               // Headline
               Text(
-                'Build your future\nat psgrkcw',
+                'Build your future\nat PSGRKCW SOFTWARE SOLUTIONS',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: isWide ? 56 : 36,
@@ -1009,7 +1009,7 @@ class _Footer extends StatelessWidget {
         Divider(color: Color(0xFF2A2A3E)),
         SizedBox(height: 20),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('psgrkcw · Powered by PickWise',
+          Text('PSGRKCW SOFTWARE SOLUTIONS · Powered by PickWise',
             style: TextStyle(color: AppTheme.muted, fontSize: 12)),
           Row(children: [
             Icon(Icons.lock, size: 12, color: AppTheme.secondary),

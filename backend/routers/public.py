@@ -48,6 +48,7 @@ def _profile_from_email(account_id: str, name: str, email: str) -> CandidateProf
         return CandidateProfileOut(
             candidate_id=app["candidate_id"],
             application_id=app["id"],
+            application_number=app.get("application_number"),
             name=app["candidate_name"],
             email=app["candidate_email"],
             job_title=app["job_title"],

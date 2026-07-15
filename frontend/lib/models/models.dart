@@ -137,26 +137,28 @@ class NotificationItem {
     candidateEmail: j['candidate_email'] ?? '',
     jobId: j['job_id'] ?? '',
     jobTitle: j['job_title'] ?? '',
-    techScore: j['tech_score'],
-    techTotal: j['tech_total'],
+    techScore: (j['tech_score'] as num?)?.round(),
+    techTotal: (j['tech_total'] as num?)?.round(),
     createdAt: DateTime.tryParse(j['created_at'] ?? '') ?? DateTime.now(),
   );
 }
 
 class ApplicationResult {
   final String id;
+  final String applicationNumber;
   final String candidateId;
   final String candidateName;
   final String jobTitle;
   final String status;
 
   ApplicationResult({
-    required this.id, required this.candidateId, required this.candidateName,
-    required this.jobTitle, required this.status,
+    required this.id, required this.applicationNumber, required this.candidateId,
+    required this.candidateName, required this.jobTitle, required this.status,
   });
 
   factory ApplicationResult.fromJson(Map<String, dynamic> j) => ApplicationResult(
     id: j['id'] ?? '',
+    applicationNumber: j['application_number'] ?? '',
     candidateId: j['candidate_id'] ?? '',
     candidateName: j['candidate_name'] ?? '',
     jobTitle: j['job_title'] ?? '',
@@ -169,6 +171,7 @@ class ApplicationResult {
 class CandidateProfile {
   final String candidateId;
   final String applicationId;
+  final String applicationNumber;
   final String name;
   final String email;
   final String jobTitle;
@@ -177,6 +180,7 @@ class CandidateProfile {
   CandidateProfile({
     required this.candidateId,
     required this.applicationId,
+    required this.applicationNumber,
     required this.name,
     required this.email,
     required this.jobTitle,
@@ -186,6 +190,7 @@ class CandidateProfile {
   factory CandidateProfile.fromJson(Map<String, dynamic> j) => CandidateProfile(
     candidateId: j['candidate_id'] ?? '',
     applicationId: j['application_id'] ?? '',
+    applicationNumber: j['application_number'] ?? '',
     name: j['name'] ?? '',
     email: j['email'] ?? '',
     jobTitle: j['job_title'] ?? '',
@@ -195,6 +200,7 @@ class CandidateProfile {
   Map<String, dynamic> toJson() => {
     'candidate_id': candidateId,
     'application_id': applicationId,
+    'application_number': applicationNumber,
     'name': name,
     'email': email,
     'job_title': jobTitle,
@@ -233,7 +239,7 @@ class SkillRequirement {
   factory SkillRequirement.fromJson(Map<String, dynamic> j) => SkillRequirement(
     skill: j['skill'] ?? '',
     importance: j['importance'] ?? 'preferred',
-    minYears: j['min_years'],
+    minYears: (j['min_years'] as num?)?.round(),
   );
 
   Map<String, dynamic> toJson() => {
@@ -295,6 +301,7 @@ ATSStatus atsStatusFromString(String s) =>
 
 class Candidate {
   final String id;
+  final String? applicationNumber;
   final String name;
   final String email;
   final String? phone;
@@ -307,7 +314,7 @@ class Candidate {
   final DateTime createdAt;
 
   Candidate({
-    required this.id, required this.name, required this.email,
+    required this.id, this.applicationNumber, required this.name, required this.email,
     this.phone, required this.jobId, required this.jobTitle,
     this.atsStatus = ATSStatus.pending, this.atsScore,
     this.atsSummary, this.analysisComplete = false, required this.createdAt,
@@ -315,6 +322,7 @@ class Candidate {
 
   factory Candidate.fromJson(Map<String, dynamic> j) => Candidate(
     id: j['id'] ?? '',
+    applicationNumber: j['application_number'],
     name: j['name'] ?? '',
     email: j['email'] ?? '',
     phone: j['phone'],
@@ -354,7 +362,7 @@ class ATSResult {
     matchedSkills: List<String>.from(j['matched_skills'] ?? []),
     missingSkills: List<String>.from(j['missing_skills'] ?? []),
     experienceMatch: j['experience_match'] ?? false,
-    experienceYearsDetected: j['experience_years_detected'],
+    experienceYearsDetected: (j['experience_years_detected'] as num?)?.round(),
     summary: j['summary'] ?? '',
     reasoning: j['reasoning'] ?? '',
   );

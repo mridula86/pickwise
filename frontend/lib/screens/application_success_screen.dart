@@ -79,11 +79,11 @@ class ApplicationSuccessScreen extends StatelessWidget {
                       color: AppTheme.primary, size: 20)),
                   const SizedBox(width: 14),
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Application ID',
+                    const Text('Application Number',
                       style: TextStyle(color: AppTheme.muted, fontSize: 11,
                         fontWeight: FontWeight.w500)),
                     const SizedBox(height: 3),
-                    Text(result.id,
+                    Text(result.applicationNumber,
                       style: const TextStyle(color: AppTheme.onSurface,
                         fontWeight: FontWeight.w700, fontSize: 13,
                         fontFamily: 'monospace')),

@@ -83,6 +83,7 @@ class CandidateUpload(BaseModel):
 
 class CandidateOut(BaseModel):
     id: str
+    application_number: Optional[str] = None
     name: str
     email: str
     phone: Optional[str] = None
@@ -224,6 +225,7 @@ class ApplicationCreate(BaseModel):
 
 class ApplicationOut(BaseModel):
     id: str
+    application_number: str
     candidate_id: str
     candidate_name: str
     candidate_email: str
@@ -294,6 +296,7 @@ class CandidateRegisterRequest(BaseModel):
 class CandidateProfileOut(BaseModel):
     candidate_id: str
     application_id: Optional[str] = None
+    application_number: Optional[str] = None
     name: str
     email: str
     job_title: Optional[str] = None
