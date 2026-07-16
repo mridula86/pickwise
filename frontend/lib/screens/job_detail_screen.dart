@@ -4,6 +4,7 @@ import '../models/models.dart';
 import '../services/api_service.dart';
 import '../services/auth_provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/responsive.dart';
 import '../widgets/common_widgets.dart';
 import 'resume_upload_screen.dart';
 import 'candidate_analysis_screen.dart';
@@ -323,30 +324,60 @@ class _CandidateRow extends StatelessWidget {
         Text(candidate.email, style: const TextStyle(
           color: AppTheme.muted, fontSize: 11)),
       ])),
-      Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        StatusChip(status: candidate.atsStatus.name),
-        if (candidate.atsScore != null) ...[
-          const SizedBox(height: 4),
-          Text('${candidate.atsScore!.toInt()}%',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
-              color: scoreColor(candidate.atsScore!))),
-        ],
-      ]),
+      Flexible(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          StatusChip(status: candidate.atsStatus.name),
+          if (candidate.atsScore != null) ...[
+            const SizedBox(height: 4),
+            Text('${candidate.atsScore!.toInt()}%',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
+                color: scoreColor(candidate.atsScore!))),
+          ],
+        ]),
+      ),
       const SizedBox(width: 4),
-      IconButton(
-        icon: const Icon(Icons.assignment_outlined, size: 18),
-        color: AppTheme.secondary,
-        splashRadius: 18,
-        tooltip: 'View application responses',
-        onPressed: onViewApplication,
-      ),
-      IconButton(
-        icon: const Icon(Icons.delete_outline, size: 18),
-        color: AppTheme.muted,
-        splashRadius: 18,
-        tooltip: 'Delete candidate',
-        onPressed: onDelete,
-      ),
+      if (context.isMobile)
+        PopupMenuButton<String>(
+          icon: const Icon(Icons.more_vert, color: AppTheme.muted, size: 20),
+          onSelected: (value) {
+            if (value == 'view') onViewApplication();
+            if (value == 'delete') onDelete();
+          },
+          itemBuilder: (_) => [
+            const PopupMenuItem(
+              value: 'view',
+              child: Row(children: [
+                Icon(Icons.assignment_outlined, size: 16, color: AppTheme.secondary),
+                SizedBox(width: 8),
+                Text('View application'),
+              ]),
+            ),
+            const PopupMenuItem(
+              value: 'delete',
+              child: Row(children: [
+                Icon(Icons.delete_outline, size: 16, color: AppTheme.muted),
+                SizedBox(width: 8),
+                Text('Delete candidate'),
+              ]),
+            ),
+          ],
+        )
+      else ...[
+        IconButton(
+          icon: const Icon(Icons.assignment_outlined, size: 18),
+          color: AppTheme.secondary,
+          splashRadius: 18,
+          tooltip: 'View application responses',
+          onPressed: onViewApplication,
+        ),
+        IconButton(
+          icon: const Icon(Icons.delete_outline, size: 18),
+          color: AppTheme.muted,
+          splashRadius: 18,
+          tooltip: 'Delete candidate',
+          onPressed: onDelete,
+        ),
+      ],
     ]);
   }
 }

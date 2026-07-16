@@ -5,6 +5,7 @@ import '../models/models.dart';
 import '../services/api_service.dart';
 import '../services/auth_provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/responsive.dart';
 import 'candidate_apply_screen.dart';
 import 'dashboard_screen.dart';
 import 'login_screen.dart';
@@ -269,8 +270,7 @@ class _CandidateHomeScreenState extends State<CandidateHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-    final isWide = width > 900;
+    final isWide = context.isDesktop;
 
     return Scaffold(
       backgroundColor: AppTheme.background,
@@ -439,11 +439,8 @@ class _CandidateHomeScreenState extends State<CandidateHomeScreen> {
           SliverToBoxAdapter(child: _CompanyValuesSection(isWide: isWide)),
 
           // ── Open Positions ──────────────────────────────────────────────────
-          SliverToBoxAdapter(child: Padding(
+          SliverToBoxAdapter(child: ResponsiveCenter(
             key: _jobsKey,
-            padding: EdgeInsets.symmetric(
-              horizontal: isWide ? ((width - 960) / 2).clamp(0.0, double.infinity) : 20,
-              vertical: 48),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Container(width: 4, height: 28,
@@ -638,13 +635,12 @@ class _CompanyValuesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
     return Container(
       color: AppTheme.surface,
-      padding: EdgeInsets.symmetric(
-        horizontal: isWide ? ((width - 960) / 2).clamp(0.0, double.infinity) : 24,
-        vertical: 64),
-      child: Column(children: [
+      child: ResponsiveCenter(
+        narrowPadding: 24,
+        verticalPadding: 64,
+        child: Column(children: [
         Text('Why you\'ll love it here',
           style: Theme.of(context).textTheme.displayMedium?.copyWith(
             fontWeight: FontWeight.w700),
@@ -681,6 +677,7 @@ class _CompanyValuesSection extends StatelessWidget {
           ),
         ]),
       ]),
+      ),
     ).animate().fadeIn(delay: 100.ms);
   }
 
@@ -898,17 +895,16 @@ class _WhyJoinSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [AppTheme.background, AppTheme.primary.withOpacity(0.04)],
           begin: Alignment.topLeft, end: Alignment.bottomRight),
       ),
-      padding: EdgeInsets.symmetric(
-        horizontal: isWide ? ((width - 960) / 2).clamp(0.0, double.infinity) : 24,
-        vertical: 64),
-      child: Column(children: [
+      child: ResponsiveCenter(
+        narrowPadding: 24,
+        verticalPadding: 64,
+        child: Column(children: [
         Text('Your application journey',
           style: Theme.of(context).textTheme.displayMedium?.copyWith(
             fontWeight: FontWeight.w700),
@@ -933,6 +929,7 @@ class _WhyJoinSection extends StatelessWidget {
             'experience and expectations.', AppTheme.success),
         ]),
       ]),
+      ),
     ).animate().fadeIn(delay: 100.ms);
   }
 
