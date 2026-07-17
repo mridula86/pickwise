@@ -46,27 +46,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> register({
-    required String email, required String password,
-    required String companyName, required String fullName,
-  }) async {
-    _loading = true; _error = null; notifyListeners();
-    try {
-      await ApiService.register(
-        email: email, password: password,
-        companyName: companyName, fullName: fullName,
-      );
-      return await login(email, password);
-    } on ApiException catch (e) {
-      _error = e.message; _loading = false; notifyListeners();
-      return false;
-    } catch (_) {
-      _error = 'Could not reach the server. Please try again.';
-      _loading = false; notifyListeners();
-      return false;
-    }
-  }
-
   Future<void> logout() async {
     await ApiService.clearToken();
     _user = null;

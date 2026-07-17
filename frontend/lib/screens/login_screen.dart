@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
-import '../services/api_service.dart';
 import '../services/auth_provider.dart';
 import '../theme/app_theme.dart';
 import 'dashboard_screen.dart';
@@ -28,55 +27,21 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  bool _isLogin = true;
-  bool _needsSetup = false;
-  bool _checkingSetup = true;
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _companyName = TextEditingController();
-  final _fullName = TextEditingController();
   bool _obscure = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _checkSetup();
-  }
-
-  Future<void> _checkSetup() async {
-    final needs = await ApiService.checkNeedsSetup();
-    if (mounted) {
-      setState(() {
-        _needsSetup = needs;
-        // If setup is needed (no account yet), default to Create Account tab.
-        // If account exists, lock to Sign In.
-        _isLogin = !needs;
-        _checkingSetup = false;
-      });
-    }
-  }
 
   @override
   void dispose() {
     _email.dispose(); _password.dispose();
-    _companyName.dispose(); _fullName.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final auth = context.read<AuthProvider>();
-    bool success;
-
-    if (_isLogin) {
-      success = await auth.login(_email.text.trim(), _password.text);
-    } else {
-      success = await auth.register(
-        email: _email.text.trim(), password: _password.text,
-        companyName: _companyName.text.trim(), fullName: _fullName.text.trim(),
-      );
-    }
+    final success = await auth.login(_email.text.trim(), _password.text);
 
     if (success && mounted) {
       Navigator.pushReplacement(context,
@@ -164,44 +129,22 @@ class _LoginScreenState extends State<LoginScreen> {
 
               const SizedBox(height: 32),
 
-              if (_checkingSetup)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: CircularProgressIndicator(
-                    color: AppTheme.primary, strokeWidth: 2),
-                )
-              else if (!_needsSetup)
-                // Account already exists — show a locked sign-in indicator
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primary.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.primary.withOpacity(0.25)),
-                  ),
-                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.lock_person_rounded,
-                      size: 14, color: AppTheme.primary),
-                    SizedBox(width: 8),
-                    Text('Single HR account · Sign in to continue',
-                      style: TextStyle(color: AppTheme.primary,
-                        fontSize: 12, fontWeight: FontWeight.w500)),
-                  ]),
-                ).animate().fadeIn(delay: 400.ms)
-              else
-                // No account yet — show the tab toggle to allow initial setup
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: AppTheme.surface,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(children: [
-                    _tab('Sign In', _isLogin, () => setState(() => _isLogin = true)),
-                    _tab('Create Account', !_isLogin,
-                      () => setState(() => _isLogin = false)),
-                  ]),
-                ).animate().fadeIn(delay: 450.ms),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppTheme.primary.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.primary.withOpacity(0.25)),
+                ),
+                child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.lock_person_rounded,
+                    size: 14, color: AppTheme.primary),
+                  SizedBox(width: 8),
+                  Text('Single HR account · Sign in to continue',
+                    style: TextStyle(color: AppTheme.primary,
+                      fontSize: 12, fontWeight: FontWeight.w500)),
+                ]),
+              ).animate().fadeIn(delay: 400.ms),
 
               const SizedBox(height: 28),
 
@@ -209,24 +152,6 @@ class _LoginScreenState extends State<LoginScreen> {
               Form(
                 key: _formKey,
                 child: Column(children: [
-                  if (!_isLogin) ...[
-                    TextFormField(
-                      controller: _fullName,
-                      decoration: const InputDecoration(
-                        labelText: 'Full Name',
-                        prefixIcon: Icon(Icons.person_outline)),
-                      validator: (v) => v!.trim().isEmpty ? 'Required' : null,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _companyName,
-                      decoration: const InputDecoration(
-                        labelText: 'Company Name',
-                        prefixIcon: Icon(Icons.business_outlined)),
-                      validator: (v) => v!.trim().isEmpty ? 'Required' : null,
-                    ),
-                    const SizedBox(height: 16),
-                  ],
                   TextFormField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
@@ -289,7 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ? const SizedBox(width: 20, height: 20,
                           child: CircularProgressIndicator(
                             color: Colors.white, strokeWidth: 2))
-                      : Text(_isLogin ? 'Sign In to HR Portal' : 'Create HR Account'),
+                      : const Text('Sign In to HR Portal'),
                 ),
               ).animate().fadeIn(delay: 650.ms),
 
@@ -320,26 +245,6 @@ class _LoginScreenState extends State<LoginScreen> {
               ).animate().fadeIn(delay: 750.ms),
             ]),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _tab(String label, bool active, VoidCallback onTap) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: active ? AppTheme.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Text(label, textAlign: TextAlign.center,
-            style: TextStyle(
-              fontWeight: FontWeight.w600, fontSize: 13,
-              color: active ? Colors.white : AppTheme.muted)),
         ),
       ),
     );

@@ -200,9 +200,12 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
   Widget _buildUploadForm() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
-      child: Form(
-        key: _formKey,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: Form(
+            key: _formKey,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           GradientHeader(
             title: 'Add Candidate',
             subtitle: widget.job.title,
@@ -399,6 +402,8 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
             ),
           const SizedBox(height: 40),
         ]),
+          ),
+        ),
       ),
     );
   }
@@ -485,12 +490,11 @@ class _ResumeUploadScreenState extends State<ResumeUploadScreen> {
             style: TextStyle(color: AppTheme.muted, fontSize: 13),
           ),
           const SizedBox(height: 32),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 12, children: [
             ElevatedButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('Back to Job'),
             ),
-            const SizedBox(width: 12),
             OutlinedButton(
               onPressed: () {
                 setState(() {

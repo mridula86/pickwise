@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/responsive.dart';
 import '../widgets/common_widgets.dart';
 
 class ScoreRevealScreen extends StatefulWidget {
@@ -184,20 +185,21 @@ class _ScoreRevealScreenState extends State<ScoreRevealScreen>
         // ── Score Orb ────────────────────────────────────────────────────────
         Center(
           child: AnimatedBuilder(
-            animation: Listenable.merge([_counterController, _pulseController]),
-            builder: (_, __) {
-              final displayed = _counterController.isAnimating || _counterController.isCompleted
-                  ? (_counterAnim.value)
-                  : 0.0;
-              return ScaleTransition(
-                scale: _pulseAnim,
-                child: _ScoreOrb(
+            animation: _pulseController,
+            builder: (_, child) => ScaleTransition(scale: _pulseAnim, child: child),
+            child: AnimatedBuilder(
+              animation: _counterController,
+              builder: (_, __) {
+                final displayed = _counterController.isAnimating || _counterController.isCompleted
+                    ? (_counterAnim.value)
+                    : 0.0;
+                return _ScoreOrb(
                   score: displayed,
                   targetScore: score,
                   color: verdictColor,
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ).animate().fadeIn(duration: 600.ms).slideY(begin: -0.2),
 
@@ -401,7 +403,7 @@ class _ScoreOrb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const size = 180.0;
+    final size = context.isDesktop ? 200.0 : 180.0;
     return SizedBox(
       width: size,
       height: size,

@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/responsive.dart';
 import '../widgets/common_widgets.dart';
 
 class ComparisonScreen extends StatefulWidget {
@@ -114,54 +115,99 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
         const SectionHeader(title: 'Comparison Matrix'),
         const SizedBox(height: 16),
 
-        // Matrix table
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Table(
-            border: TableBorder.all(
-              color: AppTheme.muted.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            defaultColumnWidth: const FixedColumnWidth(120),
-            children: [
-              // Header row
-              TableRow(
-                decoration: const BoxDecoration(
-                  color: AppTheme.surfaceVariant),
-                children: [
-                  _tableCell('Dimension', header: true),
-                  ...sortedScores.map((s) => _tableCell(
-                    s.candidateName.split(' ').first, header: true)),
-                ],
-              ),
-              // Dimension rows
-              ...dimensions.map((dim) {
-                final dimData = r.comparisonMatrix[dim] as Map<String, dynamic>? ?? {};
-                return TableRow(
-                  children: [
-                    _tableCell(_formatDim(dim)),
-                    ...sortedScores.map((s) {
-                      final val = dimData[s.candidateId];
-                      final score = val is num ? val.toDouble() : 0.0;
-                      // Find max for this dimension
-                      final maxVal = dimData.values
-                          .whereType<num>().fold(0.0, (m, v) => v.toDouble() > m ? v.toDouble() : m);
-                      final isMax = score == maxVal && maxVal > 0;
-                      return _tableCell(
-                        '${score.toInt()}/10',
-                        highlight: isMax,
-                      );
-                    }),
-                  ],
-                );
-              }),
-            ],
-          ),
-        ),
+        context.isMobile
+            ? _buildMobileCards(dimensions, r, sortedScores)
+            : _buildDesktopTable(dimensions, r, sortedScores),
 
         const SizedBox(height: 40),
       ]),
     );
+  }
+
+  Widget _buildDesktopTable(List<String> dimensions, ComparisonResult r,
+      List<CandidateScore> sortedScores) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Table(
+        border: TableBorder.all(
+          color: AppTheme.muted.withOpacity(0.2),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        defaultColumnWidth: const FixedColumnWidth(120),
+        children: [
+          // Header row
+          TableRow(
+            decoration: const BoxDecoration(
+              color: AppTheme.surfaceVariant),
+            children: [
+              _tableCell('Dimension', header: true),
+              ...sortedScores.map((s) => _tableCell(
+                s.candidateName.split(' ').first, header: true)),
+            ],
+          ),
+          // Dimension rows
+          ...dimensions.map((dim) {
+            final dimData = r.comparisonMatrix[dim] as Map<String, dynamic>? ?? {};
+            final maxVal = dimData.values
+                .whereType<num>().fold(0.0, (m, v) => v.toDouble() > m ? v.toDouble() : m);
+            return TableRow(
+              children: [
+                _tableCell(_formatDim(dim)),
+                ...sortedScores.map((s) {
+                  final val = dimData[s.candidateId];
+                  final score = val is num ? val.toDouble() : 0.0;
+                  final isMax = score == maxVal && maxVal > 0;
+                  return _tableCell(
+                    '${score.toInt()}/10',
+                    highlight: isMax,
+                  );
+                }),
+              ],
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMobileCards(List<String> dimensions, ComparisonResult r,
+      List<CandidateScore> sortedScores) {
+    return Column(children: dimensions.map((dim) {
+      final dimData = r.comparisonMatrix[dim] as Map<String, dynamic>? ?? {};
+      final maxVal = dimData.values
+          .whereType<num>().fold(0.0, (m, v) => v.toDouble() > m ? v.toDouble() : m);
+      return Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppTheme.surface,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_formatDim(dim), style: const TextStyle(
+            fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.muted)),
+          const SizedBox(height: 10),
+          ...sortedScores.map((s) {
+            final val = dimData[s.candidateId];
+            final score = val is num ? val.toDouble() : 0.0;
+            final isMax = score == maxVal && maxVal > 0;
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(children: [
+                Expanded(child: Text(s.candidateName,
+                  style: const TextStyle(fontSize: 13))),
+                Text('${score.toInt()}/10',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: isMax ? FontWeight.w700 : FontWeight.normal,
+                    color: isMax ? AppTheme.success : AppTheme.onSurface,
+                  )),
+              ]),
+            );
+          }),
+        ]),
+      );
+    }).toList());
   }
 
   Widget _tableCell(String text, {bool header = false, bool highlight = false}) {

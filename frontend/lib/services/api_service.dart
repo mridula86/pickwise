@@ -12,8 +12,11 @@ class ApiException implements Exception {
 }
 
 class ApiService {
-  // Change to your backend URL
-  static const String baseUrl = 'http://localhost:8000';
+  // Override at build time: flutter build web --dart-define=API_BASE_URL=https://your-backend.onrender.com
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://localhost:8000',
+  );
   static const _storage = FlutterSecureStorage();
   static const _tokenKey = 'pickwise_auth_token';
   static const _timeout = Duration(seconds: 15);
@@ -79,34 +82,6 @@ class ApiService {
     final token = data['access_token'] as String;
     await setToken(token);
     return token;
-  }
-
-  static Future<User> register({
-    required String email, required String password,
-    required String companyName, required String fullName,
-  }) async {
-    final res = await http.post(
-      Uri.parse('$baseUrl/auth/register'),
-      headers: await _headers(auth: false),
-      body: jsonEncode({
-        'email': email, 'password': password,
-        'company_name': companyName, 'full_name': fullName,
-      }),
-    ).timeout(_timeout, onTimeout: _onTimeout);
-    return User.fromJson(_parseResponse(res));
-  }
-
-  static Future<bool> checkNeedsSetup() async {
-    try {
-      final res = await http.get(
-        Uri.parse('$baseUrl/auth/setup'),
-        headers: await _headers(auth: false),
-      );
-      final data = _parseResponse(res);
-      return data['needs_setup'] as bool? ?? true;
-    } catch (_) {
-      return true;
-    }
   }
 
   static Future<User> getMe() async {

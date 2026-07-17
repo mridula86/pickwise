@@ -202,16 +202,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const SizedBox(height: 24),
 
                   // Stats row
-                  Row(children: [
-                    _stat('Active Roles', _jobs.length.toString(),
-                      Icons.work_outline, AppTheme.primary),
-                    const SizedBox(width: 12),
-                    _stat('Total Candidates',
+                  Wrap(spacing: 12, runSpacing: 12, children: [
+                    SizedBox(width: 150, child: _stat('Active Roles', _jobs.length.toString(),
+                      Icons.work_outline, AppTheme.primary)),
+                    SizedBox(width: 150, child: _stat('Total Candidates',
                       _jobs.fold(0, (s, j) => s + j.candidateCount).toString(),
-                      Icons.people_outline, AppTheme.secondary),
-                    const SizedBox(width: 12),
-                    _stat('Encryption', 'AES-256',
-                      Icons.lock, AppTheme.success),
+                      Icons.people_outline, AppTheme.secondary)),
+                    SizedBox(width: 150, child: _stat('Encryption', 'AES-256',
+                      Icons.lock, AppTheme.success)),
                   ]).animate().fadeIn(delay: 200.ms),
 
                   const SizedBox(height: 32),
@@ -280,22 +278,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _stat(String label, String value, IconData icon, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withOpacity(0.2)),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, size: 20, color: color),
-          const SizedBox(height: 8),
-          Text(value, style: TextStyle(fontSize: 22,
-            fontWeight: FontWeight.w700, color: color)),
-          Text(label, style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
-        ]),
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.2)),
       ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(icon, size: 20, color: color),
+        const SizedBox(height: 8),
+        Text(value, style: TextStyle(fontSize: 22,
+          fontWeight: FontWeight.w700, color: color)),
+        Text(label, style: const TextStyle(fontSize: 11, color: AppTheme.muted)),
+      ]),
     );
   }
 }

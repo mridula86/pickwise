@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/responsive.dart';
 import '../widgets/common_widgets.dart';
 import 'interview_questions_screen.dart';
 
@@ -161,7 +162,7 @@ class _ATSTab extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // Score + Status
         Row(children: [
-          ScoreRing(score: result!.score, size: 100, label: 'ATS Score'),
+          ScoreRing(score: result!.score, size: context.isDesktop ? 140 : 100, label: 'ATS Score'),
           const SizedBox(width: 24),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             StatusChip(status: result!.passed ? 'passed' : 'filtered'),
@@ -254,7 +255,7 @@ class _DeepAnalysisTab extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // Overall Score
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          ScoreRing(score: analysis!.overallScore, size: 120, label: 'Overall'),
+          ScoreRing(score: analysis!.overallScore, size: context.isDesktop ? 160 : 120, label: 'Overall'),
         ]).animate().fadeIn(),
         const SizedBox(height: 24),
 
@@ -293,32 +294,15 @@ class _DeepAnalysisTab extends StatelessWidget {
           style: const TextStyle(color: AppTheme.secondary, fontSize: 13, height: 1.6)),
 
         const SizedBox(height: 24),
-        Row(children: [
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const SectionHeader(title: 'Strengths'),
-            const SizedBox(height: 10),
-            ...analysis!.strengths.map((s) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.star_outline, size: 14, color: AppTheme.success),
-                const SizedBox(width: 8),
-                Expanded(child: Text(s, style: const TextStyle(fontSize: 12, height: 1.5))),
-              ]),
-            )),
-          ])),
+        if (context.isMobile) Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _strengthsBlock(),
+          const SizedBox(height: 24),
+          _gapsBlock(),
+        ])
+        else Row(children: [
+          Expanded(child: _strengthsBlock()),
           const SizedBox(width: 16),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const SectionHeader(title: 'Gaps'),
-            const SizedBox(height: 10),
-            ...analysis!.gaps.map((g) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.info_outline, size: 14, color: AppTheme.warning),
-                const SizedBox(width: 8),
-                Expanded(child: Text(g, style: const TextStyle(fontSize: 12, height: 1.5))),
-              ]),
-            )),
-          ])),
+          Expanded(child: _gapsBlock()),
         ]),
 
         const SizedBox(height: 24),
@@ -361,6 +345,32 @@ class _DeepAnalysisTab extends StatelessWidget {
       ]),
     );
   }
+
+  Widget _strengthsBlock() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const SectionHeader(title: 'Strengths'),
+    const SizedBox(height: 10),
+    ...analysis!.strengths.map((s) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Icon(Icons.star_outline, size: 14, color: AppTheme.success),
+        const SizedBox(width: 8),
+        Expanded(child: Text(s, style: const TextStyle(fontSize: 12, height: 1.5))),
+      ]),
+    )),
+  ]);
+
+  Widget _gapsBlock() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const SectionHeader(title: 'Gaps'),
+    const SizedBox(height: 10),
+    ...analysis!.gaps.map((g) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Icon(Icons.info_outline, size: 14, color: AppTheme.warning),
+        const SizedBox(width: 8),
+        Expanded(child: Text(g, style: const TextStyle(fontSize: 12, height: 1.5))),
+      ]),
+    )),
+  ]);
 }
 
 // ─── Future Fit Tab ───────────────────────────────────────────────────────────
@@ -384,7 +394,7 @@ class _FutureFitTab extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          ScoreRing(score: fr.score, size: 120, label: 'Future Ready'),
+          ScoreRing(score: fr.score, size: context.isDesktop ? 160 : 120, label: 'Future Ready'),
         ]).animate().fadeIn(),
 
         const SizedBox(height: 24),

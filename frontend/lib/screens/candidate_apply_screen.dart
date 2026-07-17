@@ -8,6 +8,7 @@ import '../models/models.dart';
 import '../services/api_service.dart';
 import '../services/pdf_extraction_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/responsive.dart';
 import 'application_success_screen.dart';
 
 class CandidateApplyScreen extends StatefulWidget {
@@ -403,8 +404,9 @@ class _NavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isLast = step == total - 1;
+    final isMobile = context.isMobile;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 24, vertical: 16),
       decoration: const BoxDecoration(
         color: AppTheme.surface,
         border: Border(top: BorderSide(color: Color(0xFF2A2A3E)))),
@@ -416,7 +418,7 @@ class _NavBar extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             foregroundColor: AppTheme.muted,
             side: const BorderSide(color: Color(0xFF3A3A5C)),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            padding: EdgeInsets.symmetric(horizontal: isMobile ? 12 : 20, vertical: 12),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
         ),
@@ -426,7 +428,7 @@ class _NavBar extends StatelessWidget {
           style: ElevatedButton.styleFrom(
             backgroundColor: isLast ? AppTheme.secondary : AppTheme.primary,
             foregroundColor: isLast ? Colors.black : Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 13),
+            padding: EdgeInsets.symmetric(horizontal: isMobile ? 16 : 28, vertical: 13),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
           child: submitting
@@ -435,9 +437,11 @@ class _NavBar extends StatelessWidget {
             : Row(mainAxisSize: MainAxisSize.min, children: [
                 Text(isLast ? 'Submit Application' : 'Continue',
                   style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                const SizedBox(width: 6),
-                Icon(isLast ? Icons.check_rounded : Icons.arrow_forward_ios_rounded,
-                  size: 14),
+                if (!isMobile) ...[
+                  const SizedBox(width: 6),
+                  Icon(isLast ? Icons.check_rounded : Icons.arrow_forward_ios_rounded,
+                    size: 14),
+                ],
               ]),
         ),
       ]),
